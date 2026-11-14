@@ -193,13 +193,13 @@ VPN — последнее средство: заблокированный са
 - `src/NetZapret.Subscriptions/Warp.cs` — имя выхода (~33), домен
   регистрации и замер 19.09 (~35–76), «tunnel not initialized» и
   `RegistrationFailing` (~79–113), `TunnelExits` и `PreferredExit` — одно
-  из двух (~126–155), `MasqueServer` (~157–174). Шапка класса (~8–13)
-  и `Exits()` (~115–124) ещё говорят «добавить к серверам подписки» —
-  это до 01.10.
+  из двух (~126–155), `MasqueServer` (~157–174). Шапка класса
+  и `Exits()` до 14.11 говорили «добавить к серверам подписки», как
+  до 01.10; исправлено (`1bdda0c`).
 - `src/NetZapret.Proxy/SingBoxConfigCompiler.cs` — кэш и
   `store_masque_config` (~642–673), WARP как домашний выход (~1625–1633),
   у MASQUE нет адреса (~1859), выход `masque` с `use_http2` (~1878–1902).
-  Комментарий «входит только запасным» (~1649) — тоже до 01.10.
+  Комментарий «входит только запасным» (~1649) исправлен тем же коммитом.
 - `src/NetZapret.Proxy/TunnelEndpoints.cs` (~249–268) — почему WARP
   в перехвате; тест `tests/NetZapret.Core.Tests/TunnelCaptureTests.cs` (~507),
   `WarpTests.cs` (~48, `MasqueGoesOverHttp2`).
@@ -212,5 +212,5 @@ VPN — последнее средство: заблокированный са
   `VpnView.xaml.cs` — `ShowWarp` (~1710–1755), `OnWarp` (~1803–1825);
   `TunnelSettingsWindow.xaml` (~165–181), `.xaml.cs` `OnWarpCard` (~510–520).
 - `src/NetZapret.Supervisor/Doctor.cs` (~620–629); `SupportReport.cs` (~236).
-- История целиком — `netzapret\docs\warp.md` (написан до 01.10: там WARP
-  ещё «запасной» к подпискам).
+- История целиком — `netzapret\docs\warp.md` (с 14.11, `0424b88`, —
+  WARP как путь вместо подписок).
