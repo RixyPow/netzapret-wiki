@@ -1,5 +1,7 @@
-# Состояние окна Obsidian у каждого своё
+# Личные настройки окна и вида Obsidian
 .obsidian/workspace.json
 .obsidian/workspace-mobile.json
+.obsidian/appearance.json
+.obsidian/graph.json
 .obsidian/cache
 .trash/
