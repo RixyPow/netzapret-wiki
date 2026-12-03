@@ -3,7 +3,7 @@ aliases: [MCP, mcp-мод, ИИ-агент, автоматическая поч�
 tags: [моды, диагностика, маршруты, надзор]
 для: [пользователи, разработчики, помощник]
 кратко: Официальный мод MCP подключает ИИ-агентов (Claude Desktop, Cursor, Codex, Antigravity) к NetZapret по локальному Streamable HTTP или stdio-мостику для диагностики, сетевых проб, A/B/A-тестов и полного управления настройками, правилами и программами.
-проверено: 2026-12-03, код 4b2c517a
+проверено: 2026-12-03, код 1ff3c003
 ---
 
 # MCP для ИИ-агентов
@@ -28,7 +28,7 @@ tags: [моды, диагностика, маршруты, надзор]
 - **Три независимых уровня прав** на вкладке **«MCP (ИИ)»** в окне NetZapret:
   1. **Чтение и диагностика** (по умолчанию вкл.) — статус, безопасные настройки, `Doctor`, `where`, списки сервисов/правил/программ/пресетов/рецептов/фейков/серверов/DNS, очищенные журналы, `watch.log`, снимок сети.
   2. **Тестирование сети и A/B/A** (по умолчанию вкл.) — `probe_site`, `probe_batch`, `check_dns`, `check_youtube`, `check_server` (одиночный замер через `health-in` с паузой 3 с, без залпов), `speed_test`, `fix_site` (подбор), `aba_test`.
-  3. **Управление и правки** (по умолчанию **выкл.**) — `set_user_rule` (`domain`/`process`/`ip`/`hostlist`/`ipset`), `add_program_route` / `update_program_route` (папка программы с двумя списками доменов/адресов и автопополнением по «Наблюдению»), `set_service_route`, `save_own_list`, `update_settings` (режим, пресет, `Game Filter`, `CaptureWidth`, `FakeSwap`, автонастройка YouTube, DNS/DNSCrypt/роутер/DnsLeakGuard, сервер VPN/WARP/KillSwitch/TlsFragment/RealityMlkem/FakeIpMemory/пулы Selective Routing, локальный прокси, TG Proxy), `control_engines` (`EngineControl`) и снимки отката.
+  3. **Управление и правки** (по умолчанию **выкл.**) — `set_user_rule` (`domain`/`process`/`ip`/`hostlist`/`ipset`), `add_program_route` / `update_program_route` (папка программы с двумя списками доменов/адресов и автопополнением по «Наблюдению»), `set_service_route`, `save_own_list`, `set_adapter_dns` (`AdapterDns.ApplyAsync`: `Keep`/`Automatic`/`Resolver`), `update_settings` (режим, пресет, `Game Filter`, `CaptureWidth`, `FakeSwap`, автонастройка YouTube, DNS/DNSCrypt/роутер/DnsLeakGuard/`AdapterDns`, сервер VPN/WARP/KillSwitch/TlsFragment/RealityMlkem/FakeIpMemory/пулы Selective Routing, локальный прокси, TG Proxy), `control_engines` (`EngineControl`) и снимки отката.
 - **Атомарный A/B/A-тест (`AbaTestRunner`).** Выполняет `Снимок A → Замер A1 (с фиксацией IP пробы) → Применение B + перезапуск → Замер B по тем же IP → Гарантированный откат к A в finally + перезапуск → Контрольный замер A2`. Сравнивает `A1`, `B`, `A2` и отличает реальное улучшение (`B_BETTER`) от нестабильной сети (`UNSTABLE_BASELINE`).
 - **Методика для агента.** В ответе `initialize` сервер отдаёт `instructions` с правилами разбора NetZapret и четыре готовых промпта (`fix_service`, `fix_game`, `fix_youtube`, `compare_presets_aba`).
 
@@ -45,7 +45,7 @@ tags: [моды, диагностика, маршруты, надзор]
 
 Ограничения безопасности:
 - По умолчанию сам сервер **выключен**, а право «Управление и правки» снято.
-- Системный DNS адаптеров (`AdapterDns`) из `ModAutomation` не изменяется.
+- Изменение `AdapterDns` (`Keep` / `Automatic` / `Resolver`) идёт строго через штатный `AdapterDns.ApplyAsync` (как на вкладке DNS), защищено таймером автоотката и при откате снимка повторно применяет прежний режим `AdapterDns`.
 - Вкладку «MCP (ИИ)» можно открыть из бокового меню, трея и поиска `Ctrl+K`; на ней есть кнопки копирования готового JSON-конфига (HTTP и `stdio`) и кнопка мгновенного отката последнего снимка.
 
 ## Что ломается
