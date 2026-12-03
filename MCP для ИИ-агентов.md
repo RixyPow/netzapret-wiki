@@ -3,16 +3,16 @@ aliases: [MCP, mcp-мод, ИИ-агент, автоматическая поч�
 tags: [моды, диагностика, маршруты, надзор]
 для: [пользователи, разработчики, помощник]
 кратко: Официальный мод MCP подключает ИИ-агентов (Claude Desktop, Cursor, Codex, Antigravity) к NetZapret по локальному Streamable HTTP или stdio-мостику для диагностики, сетевых проб, A/B/A-тестов и полного управления настройками, правилами и программами.
-проверено: 2026-12-03, код 074dcbde
+проверено: 2026-12-03, код b398cf2b
 ---
 
 # MCP для ИИ-агентов
 
 ## Кратко
 
-Мод `NetZapret.McpMod` (`examples/mcp-mod/`) поднимает локальный MCP-сервер (Model Context Protocol, спецификация `2025-03-26`) прямо внутри `NetZapret.exe` поверх нового контракта `IModAutomation` в `NetZapret.ModApi`. Через него ИИ-агент может разбирать поломки, читать очищенные журналы и «Наблюдение», запускать сетевые пробы и атомарные A/B/A-тесты, а при включённом праве управления — править настройки, пресеты, `Game Filter`, фейки, маршруты сервисов, пользовательские правила, маршруты программ и перезапускать движки.
+Мод `NetZapret.McpMod` (`examples/mcp-mod/`) поднимает локальный MCP-сервер (Model Context Protocol, спецификация `2025-03-26`) прямо внутри `NetZapret.exe` поверх нового контракта `IModAutomation` в `NetZapret.ModApi`. Через него ИИ-агент может разбирать поломки, читать очищенные журналы, запускать живое «Наблюдение» (ETW), полный блокчек по каталогу, сетевые пробы и атомарные A/B/A-тесты, а при включённом праве управления — править настройки, пресеты, `Game Filter`, фейки, маршруты сервисов, пользовательские правила, маршруты программ, пины и `hosts`, TG Proxy, включать/выключать моды и перезапускать движки (всего 47 инструментов).
 
-> Живая проверка 2026-12-03 на NetZapret 1.7.1 (`127.0.0.1:21095`): проверены `401` без токена, `403` при чужом `Origin`, `initialize`, первый `tools/list` (37 инструментов, `HTTP 200` после фикса `074dcbde`), `ping`, все 14 инструментов чтения и диагностики (0 утечек секретов среди 179 серверов и логов), `resources/read`, `prompts/get`, `probe_site`, `check_dns`, `fix_site(apply=false)`, а при включённом праве управления — полный цикл создания/проверки/удаления пользовательского правила, маршрута программы (`add_program_route` / `update_program_route` / `remove_program_route`), своего списка, переключения `GameFilter` и отката к снимку (`manage_snapshots`). Вживую не гонялись только операции с перезапуском движков (`aba_test`, `control_engines`) и запись `set_adapter_dns` на адаптерах.
+> Живая проверка 2026-12-03 на NetZapret 1.7.1 (`127.0.0.1:21095`, сборка `074dcbde`): проверены `401` без токена, `403` при чужом `Origin`, `initialize`, первый `tools/list` (37 инструментов, `HTTP 200`), `ping`, все 14 инструментов чтения и диагностики (0 утечек секретов среди 179 серверов и логов), `resources/read`, `prompts/get`, `probe_site`, `check_dns`, `fix_site(apply=false)`, живой `aba_test` (`GameFilter=true` на `example.com`: `ok=True`, `rolledBackToA=True`, `pinnedIps={'example.com':'8.6.112.0'}`), а при включённом праве управления — полный цикл создания/проверки/удаления пользовательского правила, маршрута программы (`add_program_route` / `update_program_route` / `remove_program_route`), своего списка, переключения `GameFilter` и отката к снимку (`manage_snapshots`). По итогам живого `aba_test` выявлено, что `EngineControl.RestartAsync` возвращается за 4–5 с до полной готовности служб в `supervisor-state.json` — в `b398cf2b` добавлено ожидание готовности перед замерами фаз `B` и `A2`. **Не проверено вживую** (проверено только модульными тестами и сборкой Release): 10 новых инструментов из `b398cf2b` (пины/`hosts`, `control_tg_proxy`, `list_mods`/`set_mod_enabled`, `run_blockcheck`, `control_watch`/`capture_watch`), ожидание готовности в `aba_test` и запись `set_adapter_dns` на адаптерах.
 
 ## Зачем
 
@@ -26,9 +26,9 @@ tags: [моды, диагностика, маршруты, надзор]
   - **Streamable HTTP** строго на `http://127.0.0.1:<порт>/mcp` (по умолчанию порт `21095`). Проверяются заголовки `Host`, `Origin` (против CSRF и DNS rebinding из браузера) и `Authorization: Bearer <токен>` (сравнение за постоянное время).
   - **stdio-мостик (`NetZapret.McpBridge.exe`).** Лёгкий консольный процесс без прав администратора для ИИ-клиентов, которые поддерживают только `stdio`. Читает порт и токен из `mods\mcp\data\mcp-settings.json` и пересылает JSON-RPC в локальный HTTP-порт.
 - **Три независимых уровня прав** на вкладке **«MCP (ИИ)»** в окне NetZapret:
-  1. **Чтение и диагностика** (по умолчанию вкл.) — статус, безопасные настройки, `Doctor`, `where`, списки сервисов/правил/программ/пресетов/рецептов/фейков/серверов/DNS, очищенные журналы, `watch.log`, снимок сети.
-  2. **Тестирование сети и A/B/A** (по умолчанию вкл.) — `probe_site`, `probe_batch`, `check_dns`, `check_youtube`, `check_server` (одиночный замер через `health-in` с паузой 3 с, без залпов), `speed_test`, `fix_site` (подбор), `aba_test`.
-  3. **Управление и правки** (по умолчанию **выкл.**) — `set_user_rule` (`domain`/`process`/`ip`/`hostlist`/`ipset`), `add_program_route` / `update_program_route` (папка программы с двумя списками доменов/адресов и автопополнением по «Наблюдению»), `set_service_route`, `save_own_list`, `set_adapter_dns` (`AdapterDns.ApplyAsync`: `Keep`/`Automatic`/`Resolver`), `update_settings` (режим, пресет, `Game Filter`, `CaptureWidth`, `FakeSwap`, автонастройка YouTube, DNS/DNSCrypt/роутер/DnsLeakGuard/`AdapterDns`, сервер VPN/WARP/KillSwitch/TlsFragment/RealityMlkem/FakeIpMemory/пулы Selective Routing, локальный прокси, TG Proxy), `control_engines` (`EngineControl`) и снимки отката.
+  1. **Чтение и диагностика** (по умолчанию вкл.) — статус, безопасные настройки, `Doctor`, `where`, списки сервисов/правил/программ/пресетов/рецептов/фейков/серверов/DNS, пины и файл `hosts` (`get_hosts_and_pins`), статус TG Proxy без секретов (`get_tg_proxy_status`), список установленных модов (`list_mods`), очищенные журналы, `watch.log`, снимок сети.
+  2. **Тестирование сети и A/B/A** (по умолчанию вкл.) — `probe_site`, `probe_batch`, `run_blockcheck` (полный блокчек по каталогу сервисов с учётом `Bulk` и `NotWorthChecking`), `check_and_refresh_pins` (проверка, автообновление и подбор пинов через посредников), `check_dns`, `check_youtube`, `check_server` (одиночный замер через `health-in` с паузой 3 с, без залпов), `speed_test`, `fix_site` (подбор), `capture_watch` (живой захват «Наблюдения» ETW на заданное окно), `aba_test`.
+  3. **Управление и правки** (по умолчанию **выкл.**) — `set_user_rule` (`domain`/`process`/`ip`/`hostlist`/`ipset`), `add_program_route` / `update_program_route` (папка программы с двумя списками доменов/адресов и автопополнением по «Наблюдению»), `set_service_route`, `save_own_list`, `manage_hosts_pins` (наборы каталога, свои пины, вкл/выкл/удаление строк `hosts`, откат по бекапу со сбросом DNS), `set_adapter_dns` (`AdapterDns.ApplyAsync`: `Keep`/`Automatic`/`Resolver`), `control_tg_proxy` (старт/стоп/перезапуск, смена транспорта/подбора/портов, автоподбор), `set_mod_enabled` (вкл/выкл модов без обхода окна доверия для неподтверждённых `.dll` и с защитой от случайного самоотключения MCP), `control_watch` (запуск/остановка фонового «Наблюдения» ETW), `update_settings` (режим, пресет, `Game Filter`, `CaptureWidth`, `FakeSwap`, автонастройка YouTube, DNS/DNSCrypt/роутер/DnsLeakGuard/`AdapterDns`, сервер VPN/WARP/KillSwitch/TlsFragment/RealityMlkem/FakeIpMemory/пулы Selective Routing, локальный прокси, TG Proxy), `control_engines` (`EngineControl`) и снимки отката.
 - **Атомарный A/B/A-тест (`AbaTestRunner`).** Выполняет `Снимок A → Замер A1 (с фиксацией IP пробы) → Применение B + перезапуск → Замер B по тем же IP → Гарантированный откат к A в finally + перезапуск → Контрольный замер A2`. Сравнивает `A1`, `B`, `A2` и отличает реальное улучшение (`B_BETTER`) от нестабильной сети (`UNSTABLE_BASELINE`).
 - **Методика для агента.** В ответе `initialize` сервер отдаёт `instructions` с правилами разбора NetZapret и четыре готовых промпта (`fix_service`, `fix_game`, `fix_youtube`, `compare_presets_aba`).
 
@@ -39,7 +39,7 @@ tags: [моды, диагностика, маршруты, надзор]
 | `src/NetZapret.ModApi/ModAutomation.cs` | Публичный контракт `IModAutomation` (доступен через `IModContext.Automation`, обратно совместим с `ApiVersion = 1`) |
 | `src/NetZapret.Supervisor/ConfigSnapshotStore.cs` | Снимки `netzapret.json`, `rules.user.yaml`, `config/lists/own/**` и таймер автоотката |
 | `src/NetZapret.Supervisor/AbaTestRunner.cs` | Атомарный оркестратор A/B/A-тестов с фиксацией IP и откатом в `finally` |
-| `gui/NetZapret.Gui/Mods/ModAutomationHost.cs` | Реализация `IModAutomation` в хосте с фильтрацией секретов и вызовом `EngineControl` |
+| `gui/NetZapret.Gui/Mods/ModAutomationHost.cs`, `ModAutomationHost.Extended.cs` | Реализация `IModAutomation` в хосте с фильтрацией секретов, `hosts`/пинами, TG Proxy, модами, блокчеком, ETW-наблюдением и `EngineControl` |
 | `examples/mcp-mod/` | Официальный мод `NetZapret.McpMod` (`McpProtocolHandler`, `McpHttpServer`, `McpModEntry`) и `bridge/NetZapret.McpBridge` |
 | `mods\mcp\data\mcp-settings.json` | Локальные настройки мода (вкл/выкл, порт, Bearer-токен, уровни прав, автооткат) |
 
@@ -64,6 +64,6 @@ tags: [моды, диагностика, маршруты, надзор]
 
 - `src/NetZapret.ModApi/IMod.cs`, `src/NetZapret.ModApi/ModAutomation.cs`
 - `src/NetZapret.Supervisor/ConfigSnapshotStore.cs`, `src/NetZapret.Supervisor/AbaTestRunner.cs`
-- `gui/NetZapret.Gui/Mods/ModAutomationHost.cs`, `gui/NetZapret.Gui/Mods/ModRuntime.cs`
+- `gui/NetZapret.Gui/Mods/ModAutomationHost.cs`, `gui/NetZapret.Gui/Mods/ModAutomationHost.Extended.cs`, `gui/NetZapret.Gui/Mods/ModRuntime.cs`
 - `examples/mcp-mod/McpProtocolHandler.cs`, `McpHttpServer.cs`, `McpModEntry.cs`, `McpSettings.cs`, `bridge/Program.cs`
 - `tests/NetZapret.Core.Tests/AbaAndSnapshotTests.cs`, `tests/NetZapret.Gui.Tests/McpModTests.cs`
