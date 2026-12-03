@@ -3,7 +3,7 @@ aliases: [MCP, mcp-мод, ИИ-агент, автоматическая поч�
 tags: [моды, диагностика, маршруты, надзор]
 для: [пользователи, разработчики, помощник]
 кратко: Официальный мод MCP подключает ИИ-агентов (Claude Desktop, Cursor, Codex, Antigravity) к NetZapret по локальному Streamable HTTP или stdio-мостику для диагностики, сетевых проб, A/B/A-тестов и полного управления настройками, правилами и программами.
-проверено: 2026-12-04, код b398cf2b
+проверено: 2026-12-04, код 7490173d
 ---
 
 # MCP для ИИ-агентов
@@ -30,7 +30,12 @@ tags: [моды, диагностика, маршруты, надзор]
   2. **Тестирование сети и A/B/A** (по умолчанию вкл.) — `probe_site`, `probe_batch`, `run_blockcheck` (полный блокчек по каталогу сервисов с учётом `Bulk` и `NotWorthChecking`), `check_and_refresh_pins` (проверка, автообновление и подбор пинов через посредников), `check_dns`, `check_youtube`, `check_server` (одиночный замер через `health-in` с паузой 3 с, без залпов), `speed_test`, `fix_site` (подбор), `capture_watch` (живой захват «Наблюдения» ETW на заданное окно), `aba_test`.
   3. **Управление и правки** (по умолчанию **выкл.**) — `set_user_rule` (`domain`/`process`/`ip`/`hostlist`/`ipset`), `add_program_route` / `update_program_route` (папка программы с двумя списками доменов/адресов и автопополнением по «Наблюдению»), `set_service_route`, `save_own_list`, `manage_hosts_pins` (наборы каталога, свои пины, вкл/выкл/удаление строк `hosts`, откат по бекапу со сбросом DNS), `set_adapter_dns` (`AdapterDns.ApplyAsync`: `Keep`/`Automatic`/`Resolver`), `control_tg_proxy` (старт/стоп/перезапуск, смена транспорта/подбора/портов, автоподбор), `set_mod_enabled` (вкл/выкл модов без обхода окна доверия для неподтверждённых `.dll` и с защитой от случайного самоотключения MCP), `control_watch` (запуск/остановка фонового «Наблюдения» ETW), `update_settings` (режим, пресет, `Game Filter`, `CaptureWidth`, `FakeSwap`, автонастройка YouTube, DNS/DNSCrypt/роутер/DnsLeakGuard/`AdapterDns`, сервер VPN/WARP/KillSwitch/TlsFragment/RealityMlkem/FakeIpMemory/пулы Selective Routing, локальный прокси, TG Proxy), `control_engines` (`EngineControl`) и снимки отката.
 - **Атомарный A/B/A-тест (`AbaTestRunner`).** Выполняет `Снимок A → Замер A1 (с фиксацией IP пробы) → Применение B + перезапуск → Замер B по тем же IP → Гарантированный откат к A в finally + перезапуск → Контрольный замер A2`. Сравнивает `A1`, `B`, `A2` и отличает реальное улучшение (`B_BETTER`) от нестабильной сети (`UNSTABLE_BASELINE`).
-- **Методика для агента.** В ответе `initialize` сервер отдаёт `instructions` с правилами разбора NetZapret и четыре готовых промпта (`fix_service`, `fix_game`, `fix_youtube`, `compare_presets_aba`).
+- **Методика для агента (`instructions` и промпты).** В ответе `initialize` сервер отдаёт `AgentInstructions` и четыре готовых промпта (`fix_service`, `fix_game`, `fix_youtube`, `compare_presets_aba`). В методике жёстко закреплена **лестница починки (VPN — последним)**:
+  1. Сбор фактов до любых правок (`get_status`, `where`, `run_doctor`, `list_services`, `list_user_rules`, `get_hosts_and_pins`, `probe_site` / `probe_batch` / `run_blockcheck`).
+  2. Не добавлять домены «по памяти» — реальные поддомены, CDN и голые IP брать из `list_services`, `get_watch` или живого захвата ETW (`capture_watch` / `control_watch`).
+  3. Порядок обхода: проверить, не выключен ли маршрут (`off`) и нет ли битого пина в `hosts` → проверить **десинк** и перебрать рецепты (`list_presets_and_recipes`, `fix_site(apply=false)`, `aba_test` с `serviceChangesB`, в том числе проверяя конкретный сбойный IP CDN через `pinnedIp`, как `seqovl-4pda` / `multidisorder`) → если десинк не помог, проверить пины (`check_and_refresh_pins(action="pick", apply=false)`) → переводить сервис в **VPN (`tunnel`)** только после замера, показавшего, что десинк и пины не помогают (или мешает геоблок).
+  4. На живом разборе SoundCloud 2026-12-04 через MCP: главный домен открывался, но `i1.sndcdn.com @ 18.165.122.107` зависал на штатном `hostfakesplit_multi` (4 с); перебор рецептов показал, что `seqovl-4pda` пробивает этот адрес за 25–28 мс без VPN.
+  5. Изменения вносить по одному, перезапускать движки (`control_engines`), перепроверять проблемные хосты и подтверждать правку через `manage_snapshots(action="confirm")`.
 
 ## В NetZapret
 
