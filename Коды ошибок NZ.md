@@ -1,0 +1,103 @@
+---
+aliases: [коды ошибок, NZ-коды, errors.txt, EngineErrors, WinDivert коды, ошибки движков]
+tags: [разбор, диагностика]
+для: [пользователи, разработчики, помощник]
+кратко: Справочник стабильных кодов ошибок NZ-* (WinDivert/WFP, sing-box/Wintun, порты, NTSTATUS, обновления и окно), которые попадают в «Диагностику», summary.txt и errors.txt отчёта для разбора.
+проверено: 2026-12-07, код 5eaeca66
+---
+
+# Коды ошибок NZ
+
+## Кратко
+
+При отказе движка, драйвера, порта, обновления или окна NetZapret присваивает сбою
+короткий стабильный код вида `NZ-…` — вместо сырых чисел Windows (`-2144206838`,
+`-1073741515`, `1753`) и безликого «код 1» у `sing-box`. Один и тот же код
+показывается в «Диагностике», в `summary.txt` и в отдельном файле `errors.txt`
+внутри [[Разбор отчёта|отчёта для разбора]].
+
+## Зачем
+
+По одному коду `NZ-…` сразу видно, что случилось и чинится ли это перезапуском
+движка или нужна полная перезагрузка Windows / исключение антивируса / смена
+порта. Историческое сканирование всех журналов отчёта (`EngineErrors.ScanReport`)
+находит коды даже тогда, когда пользователь уже перезагрузил компьютер и снял
+отчёт после восстановления.
+
+## Как работает
+
+Классификатор (`EngineErrors` + `WinDivertDriver`) разбирает:
+
+1. **Текущее состояние служб** (`supervisor.state.json` и `tg-ws-proxy-state.json`):
+   код выхода процесса (для отрицательных NTSTATUS/HRESULT добавляется hex) и
+   последнюю фатальную строку журнала.
+2. **Все журналы отчёта** (`supervisor.log`, `winws2.log`, `sing-box.log`,
+   `tg-ws-proxy.log`, `dnscrypt-proxy.log`, `mods/mod-*.log`, `update.log`,
+   `update-failed.log`, `gui.log` и прошлые поколения `*.1.log`).
+
+Часть кодов помечена как **постоянная** (`Permanent: true`): повторный запуск
+процесса её не лечит, поэтому надзор ограничивается одним повтором, а не гоняет
+бесконечный цикл перезапусков.
+
+## В NetZapret
+
+### WinDivert и `winws2` (`NZ-WD-*`)
+
+| Код | Исходная ошибка | Причина и что делать | Постоянная |
+|---|---|---|---|
+| `NZ-WD-002` | Win32 `2` (`ERROR_FILE_NOT_FOUND`) | Нет `Monkey64.sys` (карантин антивируса — исключить папку и перераспаковать) либо файл на месте, но образ драйвера застрял в памяти ядра (часто после Riot Vanguard / Valorant — нужна полная **«Перезагрузка»** Windows, не «Завершение работы») | да (если файл на месте) |
+| `NZ-WD-005` | Win32 `5` (`ERROR_ACCESS_DENIED`) | Нет прав администратора или антивирус блокирует `winws2.exe` / `Monkey64.sys` | да |
+| `NZ-WD-087` | Win32 `87` (`ERROR_INVALID_PARAMETER`) | Неверный синтаксис фильтра WinDivert в пресете или пользовательском фильтре | да |
+| `NZ-WD-433` | Win32 `433` (`ERROR_NO_SUCH_DEVICE`) | Устройство WinDivert занято другим обходом (GoodbyeDPI, чужой `winws` / Zapret GUI) или зависло после остановки — закрыть чужой обход, отключить его службу, при необходимости перезагрузить ПК | нет |
+| `NZ-WD-577` | Win32 `577` (`ERROR_INVALID_IMAGE_HASH`) | Windows отклонила цифровую подпись `Monkey64.sys` (повреждённый файл или политика Secure Boot) — перераспаковать архив и перезагрузить ПК | да |
+| `NZ-WD-654` | Win32 `654` (`ERROR_DRIVER_FAILED_PRIOR_UNLOAD`) | Прежняя версия драйвера осталась в памяти ядра (в т. ч. при Riot Vanguard) — полная **«Перезагрузка»** Windows | да |
+| `NZ-WD-1058` | Win32 `1058` (`ERROR_SERVICE_DISABLED`) | Служба драйвера `Monkey`/`WinDivert` или системная служба базовой фильтрации (`BFE`) отключена — включить `BFE` и перезагрузить ПК | да |
+| `NZ-WD-1072` | Win32 `1072` (`ERROR_SERVICE_MARKED_FOR_DELETE`) | Служба драйвера помечена на удаление, но прежний экземпляр ещё в памяти — закрыть сторонние обходы и сделать полную **«Перезагрузку»** Windows | да |
+| `NZ-WD-1275` | Win32 `1275` (`ERROR_DRIVER_BLOCKED`) | Загрузка `Monkey64.sys` заблокирована защитой ядра / HVCI («Целостность памяти»), списком уязвимых драйверов или антивирусом | да |
+| `NZ-WD-1753` | Win32 `1753` (`EPT_S_NOT_REGISTERED`) | Остановлена или отключена «Служба базовой фильтрации» (`BFE`) — запустить `BFE` в `services.msc` и перезапустить движки | да |
+| `NZ-WD-WFP-INUSE` | `0x8032000A` (`FWP_E_IN_USE`), `0x80320009` (`FWP_E_ALREADY_EXISTS`) | Объекты фильтрации WFP ещё не освобождены после прошлого запуска — остановить движки, подождать ~10 с и запустить снова (иначе перезагрузка) | нет |
+| `NZ-WD-WFP-LAYER` | `0x80320001` / `0x80320003` / `0x80320004` (`FWP_E_*`) | Не найден слой или callout WFP — остановить движки, подождать несколько секунд и запустить снова (иначе перезагрузка) | нет |
+| `NZ-WD-DUP` | `already running with the same filter` | Уже запущена вторая копия `winws2` с тем же фильтром — закрыть лишний `winws2.exe` в диспетчере задач (или Zapret GUI) | нет |
+| `NZ-WD-CONFIG` | `cannot open`, `error loading`, `invalid/unknown option` | `winws2` не смог прочитать список, Lua-модуль или параметр пресета — проверить целостность папки или выбрать встроенный пресет | да |
+
+### Туннель: `sing-box` и Wintun (`NZ-SB-*`)
+
+| Код | Исходная ошибка | Причина и что делать | Постоянная |
+|---|---|---|---|
+| `NZ-SB-WINTUN-MEM` | Wintun Code 38 (`previous version of the driver is still in memory`) | Драйвер `wintun.sys` застрял в памяти ядра (часто после Riot Vanguard / Valorant) — нужна полная **«Перезагрузка»** Windows | да |
+| `NZ-SB-TUN-EXISTS` | `Cannot create a file when that file already exists` | Адаптер [[TUN]] занят оставшимся процессом `sing-box.exe` — остановить движки, снять лишний `sing-box.exe` в диспетчере задач | нет |
+| `NZ-SB-WINTUN-LOAD` | Ошибка создания адаптера `wintun` (`Access is denied`, `digital signature`, `Failed to setup adapter` и др.) | Windows не дала поднять Wintun — проверить права администратора, наличие `wintun.dll` в `engines\sing-box` и исключения антивируса | да |
+| `NZ-SB-PORT-INUSE` | `address already in use` | Локальный порт туннеля (Clash API, локальный прокси или DNS) занят другой программой — перезапустить движки для подбора свободного порта или закрыть конфликтующую программу | нет |
+| `NZ-SB-PORT-FORBIDDEN` | `forbidden by its access permissions` (`WSAEACCES`) | Порт попал в зарезервированный диапазон Windows / Hyper-V / WinNAT — перезапустить движки (автоподбор сдвинет порт) или сменить порт в настройках | нет |
+| `NZ-SB-CACHE` | `open cache`, `engine-cache.db`, `bbolt` | Файл кэша `runtime\engine-cache.db` занят или повреждён — остановить движки, удалить `runtime\engine-cache.db` и запустить снова | нет |
+| `NZ-SB-NO-IFACE` | `no available network interface`, `default interface not found` | Нет активного сетевого адаптера — проверить Wi-Fi или кабель | нет |
+| `NZ-SB-CONFIG` | `decode/parse config`, `initialize outbound/inbound/dns`, `unknown outbound` | `sing-box` отклонил собранный конфиг (обычно неподдерживаемый параметр сервера подписки или режима DNS) — проверить вкладки «VPN» и «DNS» | да |
+
+### Прочие службы, порты и системные коды (`NZ-PORT-*`, `NZ-DNS-*`, `NZ-SYS-*`, `NZ-START-*`)
+
+| Код | Исходная ошибка | Причина и что делать | Постоянная |
+|---|---|---|---|
+| `NZ-PORT-INUSE` | `WSAEADDRINUSE` (`os error 10048`) | Локальный порт вспомогательной службы (`tg-ws-proxy`, `dnscrypt-proxy`, мода) занят — освободить или сменить порт | нет |
+| `NZ-PORT-FORBIDDEN` | `WSAEACCES` (`os error 10013`) | Порт вспомогательной службы зарезервирован Windows / Hyper-V / WinNAT — сменить порт в настройках | да |
+| `NZ-DNS-NO-SERVER` | `No servers configured`, `Unable to retrieve`, `cannot be resolved` | `dnscrypt-proxy` не получил список или сертификаты серверов — проверить сеть или выбрать другой резолвер на вкладке «DNS» | нет |
+| `NZ-SYS-DLL` | `0xC0000135` (`STATUS_DLL_NOT_FOUND`) | Не хватает DLL (`WinDivert.dll`, `wintun.dll` или системной библиотеки) — проверить карантин антивируса, добавить папку в исключения Defender и перераспаковать архив | да |
+| `NZ-SYS-ACCESS` | `0xC0000022` (`STATUS_ACCESS_DENIED`) | Windows или антивирус запретили запуск исполняемого файла движка — добавить папку в исключения Defender и запускать от администратора | да |
+| `NZ-SYS-CRASH` | `0xC0000005`, `0xC0000374`, `0xC0000409` | Аварийное падение процесса движка (ошибка памяти) — перезапустить движки; если повторяется, прислать отчёт | нет |
+| `NZ-ENGINE-MISSING` | — | Исполняемый файл движка отсутствует в `engines` — проверить карантин Defender и перераспаковать архив | — |
+| `NZ-START-FAIL` | — | Windows не дала стартовать процессу — проверить права администратора и антивирус | — |
+| `NZ-START-TIMEOUT` | — | Служба запустилась, но не прошла проверку готовности за отведённый срок — смотреть её журнал | — |
+
+### Обновления и окно (`NZ-UPD-*`, `NZ-GUI-*`)
+
+| Код | Источник | Причина и что делать |
+|---|---|---|
+| `NZ-UPD-LOCKED` | `update.log` / `update-failed.log` (`ERROR 32`) | Файл движка или драйвера был занят при замене — остановить движки (или перезагрузить ПК) и обновиться снова |
+| `NZ-UPD-ACCESS` | `update.log` / `update-failed.log` (`ERROR 5`) | Антивирус или нехватка прав помешали замене файлов — добавить папку NetZapret в исключения Defender |
+| `NZ-UPD-FAILED` | `update-failed.log` | Обновление завершилось с ошибкой, часть файлов не заменилась — смотреть `update.log` и `update-failed.log` |
+| `NZ-GUI-CRASH` | `logs/gui.log` | Необработанное исключение окна NetZapret — смотреть стек в `gui.log` |
+
+## Где в коде
+
+- `src/NetZapret.Supervisor/EngineErrors.cs` — `DiagnoseSystemExit`, `DiagnoseWinws`, `DiagnoseSingBox`, `DiagnoseAuxService`, `DescribeKnownCode`, `ScanReport`, `FormatReport`.
+- `src/NetZapret.Zapret/WinDivertDriver.cs` — `Diagnose`, `IsDriverFailureLine`, `IsPermanentError` для всех `NZ-WD-*`.
+- `src/NetZapret.Supervisor/SupportReport.cs` — запись блока кодов ошибок в `summary.txt` и файла `errors.txt`.
