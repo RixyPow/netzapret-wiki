@@ -3,7 +3,7 @@ aliases: [Discord, голос Discord, игры, game filter, Riot, Valorant, Ro
 tags: [десинк, маршруты, случаи]
 для: [пользователи, разработчики, помощник]
 кратко: Голос Discord и игры ходят UDP на голые адреса без имени — щит и правила по именам их не видят; поэтому у них части «по адресам», списки, которые дописываются сами из журналов и «Наблюдения», game filter (выключен по умолчанию) и особый приём для Riot — UDP к его сетям winws2 не перехватывает вовсе.
-проверено: 2026-12-03, код 420cbd25
+проверено: 2026-12-08, код 12dd6f75
 ---
 
 # Discord и игры
@@ -86,11 +86,17 @@ filter» на «Десинке». Включённый дописывает **в
 Cloudflare, облака, хостинги) и своему `game-net.txt` (сети игр, которых
 там нет; первые — Overwatch, №54) — и расширяет перехват на эти порты.
 Трогает первые четыре пакета потока, дальше игра идёт нетронутой.
-Рецепты — перевод ALT11: TCP — подделки STUN и приветствия `www.sferum.ru`
-плюс `multisplit` с наложением; UDP — подделка `ACTIVE_GAME_UDP` ×10.
-Подделки с 1.6.0 выбираются в «Подделках секций». Стоят последними —
-берут лишь то, что не взяли пресет, щит и свои рецепты. Помогают ли
-играм, **не замерено**.
+Рецепты — секции `general (ALT11).bat` для Zapret 2 (с 08.12, `12dd6f75`,
+обновлены по выпуску Flowseal 2.0.0): в TCP-секции разделены профили
+полезной нагрузки `tls_client_hello`, `http_req` и `unknown` (с `:payload=all`
+на `unknown`), подделки STUN и приветствия `www.sferum.ru` с `tcp_ts=-600000`
+плюс `multisplit` с наложением `seqovl=661` (точно под длину
+`tls_clienthello_www_sferum_ru.bin`, 661 Б); в UDP — подделка
+`ACTIVE_GAME_UDP` ×10. Подделки с 1.6.0 выбираются в «Подделках секций»
+(пять мест в TCP с подписью вида нагрузки и одно в UDP). Стоят последними —
+берут лишь то, что не взяли пресет, щит и свои рецепты. Строка проверена
+через `winws2.exe --dry-run --debug=1`; помогают ли рецепты играм вживую,
+**не замерено**.
 
 **Выключен по умолчанию и 01.10 выключен разово у всех**: его включали
 советом из обсуждений и забывали, а при включённом десинк подделывал
@@ -141,6 +147,16 @@ RTC), «Игровые серверы (адреса)». Матч — UDP на в
 31000). Журнала с адресами не знаем — их дописывает «Наблюдение» по
 соединениям `PioneerGame.exe` сетью /24, пока часть «через VPN» и игра
 запущена. Не проверено ничего — игры нет ни у кого.
+
+**Игровые списки доменов (`bf5951b7`, 08.12).** На полке «Игры» расширены
+списки доменов EA и Origin (`tnt-ea.com`, `battlefield.com`, `battlelog.com`,
+`apexlegends-a.akamaihd.net`), Epic Games (`epicgames.net`, `epicgames.dev`,
+`fn.gg`), Ubisoft (`ubiservices.com`), Xbox (`gamepass.com`,
+`xboxgamepass.com`), Rockstar (`rsg.sc`) и Photon (`photonengine.net`),
+а также добавлены семь новых игровых сервисов **выключенными по умолчанию**
+(`DefaultOff = true`): Aion 2 и NCSoft Purple, Easy Anti-Cheat, Dead by
+Daylight, Goose Goose Duck, Nexon и Blue Archive, Arknights и Yostar,
+MTG Arena. Вживую в играх списки не проверялись.
 
 **Обход по программе — на переработке.** С 04.10 правила «программа →
 путь» сняты у всех один раз: в «Гибриде» правило по процессу действует
@@ -217,6 +233,11 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   подделок (1.6.0).
 - **21–22.11** — пин сервиса для картинок Discord (`38c215dc`), добавлены
   подсети Roblox (`1bf9f98a`).
+- **08.12** — расширены игровые списки доменов (в т. ч. EA/Apex) и добавлены
+  семь новых игр на полку «Игры» выключенными по умолчанию (`bf5951b7`);
+  TCP-секция game filter обновлена под Flowseal 2.0.0 (`tls_client_hello`,
+  `http_req`, `unknown`, `tcp_ts=-600000`, `seqovl=661`, `12dd6f75`, вживую
+  в играх не проверялось).
 
 ## Для помощника
 
@@ -252,7 +273,7 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
 - `src/NetZapret.Core/Services/RobloxServerLearn.cs` (~43–123),
   `GameServerLearn.cs` (~32–52), `Connections/ProgramRouteLearner.cs`
   (~49–58), `gui/NetZapret.Gui/AutoFillWatch.cs` (~28–60).
-- `src/NetZapret.Zapret/GameFilter.cs` (~39–130); `AppSettings.cs` —
+- `src/NetZapret.Zapret/GameFilter.cs` (~39–146); `AppSettings.cs` —
   `GameFilter` (~319), разовое выключение (~1172–1186), выключатели
   сторожей (~365–386); `gui/.../Views/RoutesSettingsWindow.xaml.cs` (~151–192).
 - `src/NetZapret.Zapret/UdpOffDesync.cs` (~36–49), `TunnelCapture.cs`
