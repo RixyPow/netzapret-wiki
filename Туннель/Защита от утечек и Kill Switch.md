@@ -3,7 +3,7 @@ aliases: [Kill Switch, Защита от утечки DNS, DnsLeakGuard, WFP, У
 tags: [туннель, безопасность, dns, wfp]
 для: [пользователи, разработчики, помощник]
 кратко: Два уровня динамических фильтров Windows Filtering Platform (WFP): «Защита от утечки DNS» (включена по умолчанию, глушит порт 53 мимо TUN) и жёсткий Kill Switch в режиме «Туннель» (блокирует весь трафик мимо TUN), плюс отсечка DoH/DoT к системным резолверам и канарейка Firefox.
-проверено: 2026-12-07, код c62d558b
+проверено: 2026-12-08, код 20017861
 ---
 
 # Защита от утечек и Kill Switch
@@ -28,7 +28,7 @@ NetZapret защищает от утечек трафика и DNS через д
 
 Внутри подслоя решает правило с наибольшим весом (`0–15`):
 
-- **Вес 15 (Permit):** процессы `sing-box.exe`, сам `NetZapret.exe`, `dnscrypt-proxy.exe` (для начального разрешения бутстрап-адресов на порту 53) и разрешённые движки (`WfpAllowedApps`).
+- **Вес 15 (Permit):** процессы `sing-box.exe`, сам `NetZapret.exe`, `dnscrypt-proxy.exe` (для начального разрешения бутстрап-адресов на порту 53) и разрешённые движки (`WfpAllowedApps`). Если путь к программе содержит заглавные не-ASCII буквы (например, кириллицу), `KillSwitch.ResolveAppIdBlobs` добавляет в WFP и приведённый к нижнему регистру Unicode `ALE_APP_ID`, и исходный ответ `FwpmGetAppIdFromFileName0` (на чистых ASCII-путях ставится одно правило).
 - **Вес 14 (Permit):** исходящие соединения с локального адреса TUN (`LocalAddress` = адрес TUN по IPv4 и, если есть, по IPv6).
 - **Вес 13 (Permit):** `loopback` (`127.0.0.1`, `::1`).
 - **Вес 12 (Block):** порт назначения `53` (UDP/TCP) для IPv4 и IPv6 — стоит **выше** разрешения локальной сети, чтобы `Dnscache` не могла спросить роутер на `192.168.1.1:53` или `fd…::1:53` мимо TUN.
@@ -62,6 +62,7 @@ NetZapret защищает от утечек трафика и DNS через д
 - **На `ipleak.net` всё равно видны чужие DNS (например, Google/Cloudflare вместо выбранного в NetZapret).** Проверьте, не включён ли в браузере собственный DoH (см. раздел «Браузеры и сертификаты» в «Диагностике»). WFP закрывает порт 53 мимо TUN, но браузерный DoH ходит по HTTPS (443) на свой сервер.
 - **Нет интернета при включённом Kill Switch, когда сервер подписки упал.** Это ожидаемое поведение Kill Switch: при мёртвом выходе он не выпускает трафик мимо туннеля. Переключите сервер на вкладке «VPN» или остановите движки (фильтры снимутся автоматически).
 - **Сторонний антивирус или файрвол конфликтует с WFP.** В `supervisor.log` появится строка с кодом `0x…` от `fwpuclnt.dll`. `DnsLeakGuard` отключается в карточке «Резолверы системы» на вкладке «DNS», а `KillSwitch` — в «Настройках туннеля».
+- **В версиях 1.8.0 и старше при установке в папку с заглавной кириллицей (например, `D:\Программы\NetZapret`) не проходил порт 53 даже у самого `NetZapret.exe` и `sing-box.exe`.** Функция Windows `FwpmGetAppIdFromFileName0` переводит в нижний регистр только латиницу, а ядро WFP — весь путь целиком, из-за чего `AppId` не совпадал. В «Обзоре резолверов» весь столбец UDP показывал `TIMEOUT` при рабочих DoH/DoT, а отключение «Защиты от утечки DNS» (или перенос папки в путь на латинице) сразу снимало проблему. Исправлено в `20017861`.
 
 ## История
 
@@ -69,6 +70,7 @@ NetZapret защищает от утечек трафика и DNS через д
 - **19.10.2026** — добавлен `NXDOMAIN` на канарейку Firefox `use-application-dns.net`.
 - **27.10.2026** — реализован жёсткий `KillSwitch` на динамической сессии WFP для режима «Туннель».
 - **26–27.11.2026** — замер 7 сценариев на `ipleak.net/dnsdetection` показал 12–24 утечки DNS-запросов провайдеру через SMHNR и ULA IPv6 роутера во всех режимах с TUN (даже при «DNS через туннель»). Добавлена `DnsLeakGuard` (`KillSwitch.PlanDns` + `DnsGuardKeeper`, включена по умолчанию) и порт `853` в `BuildDohRejects`. Живая проверка на `build\NetZapret.exe` в «Гибриде»: 14 правил WFP, **0 утечек** к провайдеру (все запросы ушли в выбранный резолвер).
+- **08.12.2026** — замером `FwpmGetAppIdFromFileName0` подтверждено, что `fwpuclnt.dll` оставляет заглавную кириллицу в верхнем регистре (в отличие от `RtlDowncaseUnicodeString` в ядре WFP). В `20017861` добавлен `KillSwitch.ResolveAppIdBlobs` / `DowncaseAppIdBlob` (ставит оба варианта `AppId` при не-ASCII заглавных буквах). Покрыто тестами; живая фильтрация в ядре под администратором на кириллическом пути не замерена.
 
 ## Для помощника
 
@@ -78,7 +80,7 @@ NetZapret защищает от утечек трафика и DNS через д
 
 ## Где в коде
 
-- `src/NetZapret.Proxy/KillSwitch.cs` — `Plan`, `PlanDns`, `Engage`, `EngageDns`, P/Invoke к `fwpuclnt.dll` (строки 70–240).
+- `src/NetZapret.Proxy/KillSwitch.cs` — `Plan`, `PlanDns`, `Engage`, `EngageDns`, `ResolveAppIdBlobs`, `DowncaseAppIdBlob`, P/Invoke к `fwpuclnt.dll`.
 - `gui/NetZapret.Gui/SupervisorHost.cs` — `WfpAllowedApps`, `EngageKillSwitch`, `DnsGuardKeeper` (строки 152–275).
 - `src/NetZapret.Proxy/SingBoxConfigCompiler.cs` — `BuildDohRejects` (строки 3187–3231) и `FirefoxCanary` (`use-application-dns.net`).
 - `src/NetZapret.Core/AppSettings.cs` — `KillSwitch`, `KillSwitchActive`, `DnsLeakGuard`.
