@@ -3,7 +3,7 @@ aliases: [Discord, голос Discord, игры, game filter, Riot, Valorant, Ro
 tags: [десинк, маршруты, случаи]
 для: [пользователи, разработчики, помощник]
 кратко: Голос Discord и игры ходят UDP на голые адреса без имени — щит и правила по именам их не видят; поэтому у них части «по адресам», списки, которые дописываются сами из журналов и «Наблюдения», game filter (выключен по умолчанию) и особый приём для Riot — UDP к его сетям winws2 не перехватывает вовсе.
-проверено: 2026-12-09, код f063280b
+проверено: 2026-12-09, код 170ee829
 ---
 
 # Discord и игры
@@ -256,9 +256,11 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   маршрута Discord при запущенном клиенте (`Discord`/`DiscordPTB`/`DiscordCanary`)
   окно предлагает перезапуск и запускает клиент через проводник Windows без
   повышенных прав (`DiscordRestart`); сторожа автопополнения IP-списков
-  (`DiscordVoiceWatch`, `RobloxServerWatch`, `AutoFillWatch`) ограничены
+  (`LogLearnWatch`, `AutoFillWatch`) ограничены
   выборочным «Гибридом» с активными маршрутами туннеля (`Selective` +
-  `TunnelCarriesRoutes`). Проверено автотестами; вживую не проверялось.
+  `TunnelCarriesRoutes`). В `170ee829` сторожа чтения журналов Discord и Roblox
+  объединены в общий класс `LogLearnWatch` (по экземпляру на каждый журнал).
+  Проверено автотестами; вживую не проверялось.
 
 ## Для помощника
 
@@ -290,7 +292,8 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   Roblox (~482–513), Riot (~743–770), ARC Raiders (~807–852), «Игры»
   и Minecraft (~854–893).
 - `src/NetZapret.Core/Services/DiscordVoiceLearn.cs` — /20 (~63),
-  `nz voice` (~192), «через VPN» (~284); `gui/NetZapret.Gui/DiscordVoiceWatch.cs`.
+  `nz voice` (~192), «через VPN» (~284); `gui/NetZapret.Gui/LogLearnWatch.cs`
+  (общий сторож для журналов Discord и Roblox).
 - `src/NetZapret.Core/Services/RobloxServerLearn.cs` (~43–123),
   `GameServerLearn.cs` (~32–52), `Connections/ProgramRouteLearner.cs`
   (~49–58), `gui/NetZapret.Gui/AutoFillWatch.cs` (~28–60).
