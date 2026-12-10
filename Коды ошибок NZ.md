@@ -3,7 +3,7 @@ aliases: [коды ошибок, NZ-коды, errors.txt, EngineErrors, WinDiver
 tags: [разбор, диагностика]
 для: [пользователи, разработчики, помощник]
 кратко: Справочник стабильных кодов ошибок NZ-* (WinDivert/WFP, sing-box/Wintun, порты, NTSTATUS, обновления и окно), которые попадают в «Диагностику», summary.txt и errors.txt отчёта для разбора.
-проверено: 2026-12-10, код 96697518
+проверено: 2026-12-10, код 70ecfc45
 ---
 
 # Коды ошибок NZ
@@ -34,8 +34,9 @@ tags: [разбор, диагностика]
 2. **Все журналы отчёта** (`supervisor.log`, `winws2.log`, `sing-box.log`,
    `tg-ws-proxy.log`, `dnscrypt-proxy.log`, `mods/mod-*.log`, `update.log`,
    `update-failed.log`, `gui.log` и прошлые поколения `*.1.log`). Для `gui.log`
-   (с `e522bd5b`) и датированных записей `supervisor.log` / `supervisor.1.log`
-   (с `96697518`) учитываются записи не старше 7 дней (`LogFreshness` /
+   (с `e522bd5b`), `supervisor*.log` (с `96697518`), а также `update.log`,
+   `tg-ws-proxy*.log` и `sing-box*.log` (с `70ecfc45`, по датам строк и баннерам
+   запуска супервизора) учитываются записи не старше 7 дней (`LogFreshness` /
    `GuiLogFreshness`), чтобы давние сбои не попадали в шапку свежего отчёта
    (сами файлы уходят в архив целиком).
 
@@ -82,7 +83,8 @@ tags: [разбор, диагностика]
 | Код | Исходная ошибка | Причина и что делать | Постоянная |
 |---|---|---|---|
 | `NZ-PORT-INUSE` | `WSAEADDRINUSE` (`os error 10048`) | Локальный порт вспомогательной службы (`tg-ws-proxy`, `dnscrypt-proxy`, мода) занят — освободить или сменить порт | нет |
-| `NZ-PORT-FORBIDDEN` | `WSAEACCES` (`os error 10013`) | Порт вспомогательной службы зарезервирован Windows / Hyper-V / WinNAT — сменить порт в настройках | да |
+| `NZ-PORT-FORBIDDEN` | `WSAEACCES` (`os error 10013`) при привязке порта (`bind`/`listen`) | Порт вспомогательной службы зарезервирован Windows / Hyper-V / WinNAT — сменить порт в настройках | да |
+| `NZ-FW-BLOCKED` | `WSAEACCES` (`os error 10013`) при исходящем `TCP connect` / `dial tcp` / `connectex` | Брандмауэр Windows, WFP, антивирус или сторонняя VPN-служба (например, Cloudflare WARP) запретили исходящее подключение движка (`sing-box`, `tg-ws-proxy`) — проверить правила брандмауэра и сторонние VPN-службы | нет |
 | `NZ-DNS-NO-SERVER` | `No servers configured`, `Unable to retrieve`, `cannot be resolved` | `dnscrypt-proxy` не получил список или сертификаты серверов — проверить сеть или выбрать другой резолвер на вкладке «DNS» | нет |
 | `NZ-SYS-DLL` | `0xC0000135` (`STATUS_DLL_NOT_FOUND`) | Не хватает DLL (`WinDivert.dll` или системной библиотеки) — проверить карантин антивируса, добавить папку в исключения Defender и перераспаковать архив | да |
 | `NZ-SYS-ACCESS` | `0xC0000022` (`STATUS_ACCESS_DENIED`) | Windows или антивирус запретили запуск исполняемого файла движка — добавить папку в исключения Defender и запускать от администратора | да |
