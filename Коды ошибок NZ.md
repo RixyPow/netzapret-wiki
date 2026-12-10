@@ -3,7 +3,7 @@ aliases: [коды ошибок, NZ-коды, errors.txt, EngineErrors, WinDiver
 tags: [разбор, диагностика]
 для: [пользователи, разработчики, помощник]
 кратко: Справочник стабильных кодов ошибок NZ-* (WinDivert/WFP, sing-box/Wintun, порты, NTSTATUS, обновления и окно), которые попадают в «Диагностику», summary.txt и errors.txt отчёта для разбора.
-проверено: 2026-12-09, код 110e4848
+проверено: 2026-12-10, код 96697518
 ---
 
 # Коды ошибок NZ
@@ -34,8 +34,10 @@ tags: [разбор, диагностика]
 2. **Все журналы отчёта** (`supervisor.log`, `winws2.log`, `sing-box.log`,
    `tg-ws-proxy.log`, `dnscrypt-proxy.log`, `mods/mod-*.log`, `update.log`,
    `update-failed.log`, `gui.log` и прошлые поколения `*.1.log`). Для `gui.log`
-   с `e522bd5b` учитываются записи не старше 7 дней (`GuiLogFreshness`), чтобы
-   давние падения не попадали в шапку свежего отчёта (сам файл уходит в архив целиком).
+   (с `e522bd5b`) и датированных записей `supervisor.log` / `supervisor.1.log`
+   (с `96697518`) учитываются записи не старше 7 дней (`LogFreshness` /
+   `GuiLogFreshness`), чтобы давние сбои не попадали в шапку свежего отчёта
+   (сами файлы уходят в архив целиком).
 
 Часть кодов помечена как **постоянная** (`Permanent: true`): повторный запуск
 процесса её не лечит, поэтому надзор ограничивается одним повтором, а не гоняет
@@ -68,7 +70,7 @@ tags: [разбор, диагностика]
 |---|---|---|---|
 | `NZ-SB-WINTUN-MEM` | Wintun Code 38 (`previous version of the driver is still in memory`) | Драйвер `wintun.sys` застрял в памяти ядра (часто после Riot Vanguard / Valorant) — нужна полная **«Перезагрузка»** Windows | да |
 | `NZ-SB-TUN-EXISTS` | `Cannot create a file when that file already exists` | Адаптер [[TUN]] занят оставшимся процессом `sing-box.exe` — остановить движки, снять лишний `sing-box.exe` в диспетчере задач | нет |
-| `NZ-SB-WINTUN-LOAD` | Ошибка создания адаптера `wintun` (`Access is denied`, `digital signature`, `Failed to setup adapter` и др.) | Windows не дала поднять Wintun — проверить права администратора, наличие `wintun.dll` в `engines\sing-box` и исключения антивируса | да |
+| `NZ-SB-WINTUN-LOAD` | Ошибка создания адаптера `wintun` (`Access is denied`, `digital signature`, `Failed to setup adapter`, `The system cannot find the file specified` и др.) | Windows не дала поднять Wintun — проверить права администратора, исключения антивируса и оставшиеся процессы `sing-box.exe` в диспетчере задач; при повторении перезагрузить ПК (отдельный `wintun.dll` не нужен: `sing-box` несёт драйвер в себе) | да |
 | `NZ-SB-PORT-INUSE` | `address already in use` | Локальный порт туннеля (Clash API, локальный прокси или DNS) занят другой программой — перезапустить движки для подбора свободного порта или закрыть конфликтующую программу | нет |
 | `NZ-SB-PORT-FORBIDDEN` | `forbidden by its access permissions` (`WSAEACCES`) | Порт попал в зарезервированный диапазон Windows / Hyper-V / WinNAT — перезапустить движки (автоподбор сдвинет порт) или сменить порт в настройках | нет |
 | `NZ-SB-CACHE` | `open cache`, `engine-cache.db`, `bbolt` | Файл кэша `runtime\engine-cache.db` занят или повреждён — остановить движки, удалить `runtime\engine-cache.db` и запустить снова | нет |
@@ -82,7 +84,7 @@ tags: [разбор, диагностика]
 | `NZ-PORT-INUSE` | `WSAEADDRINUSE` (`os error 10048`) | Локальный порт вспомогательной службы (`tg-ws-proxy`, `dnscrypt-proxy`, мода) занят — освободить или сменить порт | нет |
 | `NZ-PORT-FORBIDDEN` | `WSAEACCES` (`os error 10013`) | Порт вспомогательной службы зарезервирован Windows / Hyper-V / WinNAT — сменить порт в настройках | да |
 | `NZ-DNS-NO-SERVER` | `No servers configured`, `Unable to retrieve`, `cannot be resolved` | `dnscrypt-proxy` не получил список или сертификаты серверов — проверить сеть или выбрать другой резолвер на вкладке «DNS» | нет |
-| `NZ-SYS-DLL` | `0xC0000135` (`STATUS_DLL_NOT_FOUND`) | Не хватает DLL (`WinDivert.dll`, `wintun.dll` или системной библиотеки) — проверить карантин антивируса, добавить папку в исключения Defender и перераспаковать архив | да |
+| `NZ-SYS-DLL` | `0xC0000135` (`STATUS_DLL_NOT_FOUND`) | Не хватает DLL (`WinDivert.dll` или системной библиотеки) — проверить карантин антивируса, добавить папку в исключения Defender и перераспаковать архив | да |
 | `NZ-SYS-ACCESS` | `0xC0000022` (`STATUS_ACCESS_DENIED`) | Windows или антивирус запретили запуск исполняемого файла движка — добавить папку в исключения Defender и запускать от администратора | да |
 | `NZ-SYS-CRASH` | `0xC0000005`, `0xC0000374`, `0xC0000409` | Аварийное падение процесса движка (ошибка памяти) — перезапустить движки; если повторяется, прислать отчёт | нет |
 | `NZ-ENGINE-MISSING` | — | Исполняемый файл движка отсутствует в `engines` — проверить карантин Defender и перераспаковать архив | — |
