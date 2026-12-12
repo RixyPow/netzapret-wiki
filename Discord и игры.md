@@ -3,7 +3,7 @@ aliases: [Discord, голос Discord, игры, game filter, Riot, Valorant, Ro
 tags: [десинк, маршруты, случаи]
 для: [пользователи, разработчики, помощник]
 кратко: Голос Discord и игры ходят UDP на голые адреса без имени — щит и правила по именам их не видят; поэтому у них части «по адресам», списки, которые дописываются сами из журналов и «Наблюдения», game filter (выключен по умолчанию) и особый приём для Riot — UDP к его сетям winws2 не перехватывает вовсе.
-проверено: 2026-12-09, код 170ee829
+проверено: 2026-12-12, код c51fb2c7
 ---
 
 # Discord и игры
@@ -83,6 +83,40 @@ DNS отдаёт для `media.discordapp.net` и `images-ext-1/2.discordapp.net
 0,21–0,58 с. Для части «Discord — картинки и вложения» добавлено решение
 **«Пин сервиса»** (`discord-images` в `config/pin-solutions.yaml`, `desync: true`).
 
+### Автонастройка Discord на вкладке «Десинк»
+
+С 12.12 (`c51fb2c7`) на вкладке **«Десинк»** рядом с карточкой «YouTube»
+добавлена карточка **«Discord»** (`DiscordTuneWindow`, по аналогии с
+автонастройкой [[YouTube]]). Четыре шага: **«Симптомы → Замер → Решение → Проверка»**:
+
+1. **Симптомы**: пользователь отмечает конкретные проблемы (зависание на запуске/обновлениях,
+   не грузятся чаты/сайт, не грузятся картинки/аватарки, не подключается к голосу,
+   пинг 5000 мс или обрывы голоса) либо оставляет пустым для полной проверки.
+2. **Замер**: проверяются `updates.discord.com:443`, `discord.com:443`, `gateway.discord.gg:443`,
+   `cdn.discordapp.com:443`, `media.discordapp.net:443`, `images-ext-1.discordapp.net:443`
+   (TCP/TLS + QUIC для CDN), управляющий канал `*.discord.media` на портах `443` и `2083`,
+   живая UDP-проба `IP Discovery` на последний сервер из `renderer_js.log`, сам журнал клиента
+   (`update-failure`, `NO_ROUTE`, обрывы, новые подсети `/20` вне `discord-voice-net.txt`),
+   чужие строки `hosts` и ширина перехвата (`CaptureWidth.Sites` обрезает порт `2083` и UDP голоса).
+   Части, уже заведённые в VPN (подменный адрес `198.18.x.x`), не трогаются.
+3. **Решение и подбор**:
+   - если через десинк TCP не встал, а мимо десинка (с портов пробы) встал — исключается
+     `162.159.128.0/17` из подделки SYN в `discord.com (IP fallback)`;
+   - для упавших TCP-частей без остановки движков запускается пробный `RecipeTrial` на
+     портах `39100–39199` и перебираются совместимые рецепты каталога;
+   - для QUIC добавляется секция `Discord: QUIC по имени` (на пресетах без неё) либо
+     QUIC к Discord выбрасывается (`drop`), если он мёртв (< 50 %);
+   - при сбоях или симптомах голоса включается UDP-секция `Discord voice (IP fallback)`
+     и предлагается следующая подделка из лестницы `stun2.bin → ACTIVE_DISCORD_UDP.bin →
+     stun.bin → quic_initial_vk_com.bin` (когда перебраны все — честный совет перевести
+     голос на VPN), а новые подсети `/20` из журнала дописываются в `discord-voice-net.txt`
+     и синхронизируются в `engines/zapret/lists/nz-discord-voice-net.txt`.
+4. **Проверка и откат**: настройка сохраняется в `AppSettings.Discord` (файл пресета не
+   меняется), движки перезапускаются и замер повторяется — если ранее работавшие TCP-части
+   сломались, настройка откатывается автоматически. Полный журнал замеров и решений пишется
+   в `runtime/discord-tune.log` (идёт в архив отчёта). Применение с перезапуском `winws2`
+   и живой `RecipeTrial` под администратором на реальной поломке не замерены.
+
 ### Game filter
 
 Перенос с zapret-discord-youtube (Flowseal, MIT), 25.09; плитка «Game
@@ -130,6 +164,7 @@ Cloudflare, облака, хостинги) и своему `game-net.txt` (се
 | Что | Где | По умолчанию |
 |---|---|---|
 | Game filter | «Десинк», плитка | выключен |
+| Автонастройка Discord | «Десинк», карточка «Discord» | не настроено (пресет как есть) |
 | Дописывать адреса: голос Discord, Roblox, ARC Raiders | «Настройки маршрутов» | включено |
 | «Звук голоса (адреса)» | «Маршруты» → Discord | напрямую по умолчанию (при «десинке» — секция `Discord voice (IP fallback)`) |
 | «Игровой UDP» Riot | «Маршруты» → «Riot и Valorant» | напрямую, вне перехвата |
@@ -262,6 +297,13 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   объединены в общий класс `LogLearnWatch` (по экземпляру на каждый журнал).
   Проверено автотестами; вживую не проверялось.
 
+- **12.12** (`c51fb2c7`) — добавлена автонастройка Discord на вкладке «Десинк»
+  (`DiscordTune`, `DiscordAddon`, `DiscordNodes`, `DiscordTuner`, `DiscordTuneRun`,
+  `DiscordTuneWindow`, `runtime/discord-tune.log` и `nz discord [tune]`), а также
+  автосинхронизация `config/lists/discord-voice-net.txt` в `engines/zapret/lists/nz-discord-voice-net.txt`
+  при запуске `winws2`. Живой `nz discord` без `apply` проверен; применение с
+  перезапуском и живой подбор рецептов под администратором не замерены.
+
 ## Для помощника
 
 - *«Голос в Discord не подключается».* «Маршруты» → Discord: «Голос»
@@ -305,3 +347,7 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
 - `src/NetZapret.Zapret/WinwsCommandLine.cs` — сборка строки (~98–128),
   VAL 43 (~324–346).
 - `src/NetZapret.Core/Rules/ProgramRulesOff.cs`, `ProgramRoutes.cs`.
+- `src/NetZapret.Core/DiscordTune.cs`, `src/NetZapret.Zapret/DiscordAddon.cs`,
+  `src/NetZapret.Proxy/DiscordNodes.cs`, `src/NetZapret.Proxy/DiscordTuner.cs`,
+  `src/NetZapret.Supervisor/DiscordTuneRun.cs`, `DiscordTuneLog.cs`,
+  `gui/NetZapret.Gui/Views/DesyncView.Discord.cs`, `DiscordTuneWindow.xaml.cs` — автонастройка Discord.
