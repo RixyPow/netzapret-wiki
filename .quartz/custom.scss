@@ -814,3 +814,113 @@ article a.nz-card.internal {
     max-width: calc(100% - 28px);
   }
 }
+
+// ---------------------------------------------------------------------------
+// 8. Всплывающее превью ссылок (Popover)
+// ---------------------------------------------------------------------------
+
+.popover {
+  padding: 0.85rem;
+
+  & > .popover-inner {
+    box-sizing: border-box;
+    width: min(32rem, calc(100vw - 2rem));
+    max-height: 22rem;
+    padding: 1.2rem 1.4rem 1.3rem 1.4rem;
+    background-color: var(--nz-surface);
+    border: 1px solid var(--nz-border);
+    border-radius: 12px;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(139, 148, 158, 0.28) transparent;
+
+    &::-webkit-scrollbar {
+      width: 5px;
+    }
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+      background-color: rgba(139, 148, 158, 0.28);
+      border-radius: 999px;
+    }
+
+    & .breadcrumb-container {
+      margin: 0 0 0.4rem 0;
+      font-size: 0.8rem;
+    }
+
+    & .article-title,
+    & h1 {
+      font-size: 1.35rem;
+      line-height: 1.25;
+      margin: 0.2rem 0 0.45rem 0;
+    }
+
+    & .content-meta {
+      font-size: 0.8rem;
+      margin: 0 0 0.55rem 0;
+    }
+
+    & ul.tags {
+      margin: 0 0 0.75rem 0;
+    }
+
+    & h2 {
+      font-size: 1.08rem;
+      margin: 1.1rem 0 0.5rem 0;
+      padding-bottom: 0.3rem;
+      border-bottom: 1px solid var(--nz-border-soft);
+    }
+
+    & h3 {
+      font-size: 0.98rem;
+      margin: 0.9rem 0 0.4rem 0;
+    }
+
+    & p,
+    & li {
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+
+    & a.internal:not(.tag-link) {
+      background-color: transparent;
+      padding: 0;
+      border-radius: 0;
+      line-height: inherit;
+      font-weight: 550;
+    }
+
+    & a.internal.tag-link {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 500;
+      padding: 0.12rem 0.5rem;
+      border-radius: 999px;
+      background-color: var(--nz-raised);
+      border: 1px solid var(--nz-border);
+      color: var(--gray);
+    }
+
+    & code:not(pre code) {
+      background: var(--nz-code-bg);
+      border: 1px solid var(--nz-border-soft);
+      border-radius: 6px;
+      padding: 0.08rem 0.34rem;
+      font-size: 0.84em;
+    }
+
+    & pre {
+      background: var(--light) !important;
+      border: 1px solid var(--nz-border) !important;
+      border-radius: 8px;
+    }
+  }
+}
+
+:root[saved-theme="light"] .popover > .popover-inner {
+  box-shadow: 0 16px 40px rgba(13, 17, 23, 0.16);
+}
