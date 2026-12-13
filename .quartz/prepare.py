@@ -18,12 +18,24 @@ import os
 import re
 import shutil
 import sys
+import zipfile
 from pathlib import Path
 
 SKIP_DIRS = {".git", ".github", ".obsidian", ".quartz", "node_modules"}
 SKIP_FILES = {"README.md"}
 
 DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
+WS_RE = re.compile(r"\s")
+
+
+def quartz_slug(rel_no_ext: str) -> str:
+    """Воспроизводит sluggify из Quartz (quartz/util/path.ts), чтобы пути raw/*.md совпадали со slug."""
+    parts: list[str] = []
+    for segment in rel_no_ext.split("/"):
+        seg = WS_RE.sub("-", segment)
+        seg = seg.replace("&", "-and-").replace("%", "-percent").replace("?", "").replace("#", "")
+        parts.append(seg)
+    return "/".join(parts).rstrip("/")
 
 INDEX_HERO = """<div class="nz-hero">
   <a class="nz-btn nz-btn-primary" href="https://github.com/RixyPow/netzapret/releases/download/installer-v1.0.0/NetZapret-Setup.exe"><svg class="nz-ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5"/><path d="M4.75 7.25L8 10.5l3.25-3.25"/><path d="M2.5 12.75h11"/></svg>Скачать NetZapret (141 КБ)</a>
@@ -179,23 +191,38 @@ def transform_markdown(text: str, stem: str, is_index: bool) -> str:
     return fm_block + body
 
 
-def prepare(src_dir: Path, dst_dir: Path) -> int:
+def prepare(src_dir: Path, dst_dir: Path, static_dir: Path | None = None) -> tuple[int, int]:
     if dst_dir.exists():
         shutil.rmtree(dst_dir)
     dst_dir.mkdir(parents=True, exist_ok=True)
 
+    raw_dir: Path | None = None
+    zip_path: Path | None = None
+    if static_dir is not None:
+        raw_dir = static_dir / "raw"
+        if raw_dir.exists():
+            shutil.rmtree(raw_dir)
+        raw_dir.mkdir(parents=True, exist_ok=True)
+        zip_path = static_dir / "netzapret-wiki.zip"
+
     count = 0
+    zip_entries: list[tuple[Path, str]] = []
+
     for root, dirs, files in os.walk(src_dir):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not d.startswith("."))
         rel_root = Path(root).relative_to(src_dir)
 
         for fname in sorted(files):
             if not fname.endswith(".md"):
                 continue
+
+            src_file = Path(root) / fname
+            rel_posix = (rel_root / fname).as_posix() if rel_root != Path(".") else fname
+            zip_entries.append((src_file, f"netzapret-wiki/{rel_posix}"))
+
             if rel_root == Path(".") and fname in SKIP_FILES:
                 continue
 
-            src_file = Path(root) / fname
             is_index = rel_root == Path(".") and fname == "Главная.md"
             target_rel = Path("index.md") if is_index else rel_root / fname
             target_file = dst_dir / target_rel
@@ -204,19 +231,38 @@ def prepare(src_dir: Path, dst_dir: Path) -> int:
             raw = src_file.read_text(encoding="utf-8-sig")
             transformed = transform_markdown(raw, src_file.stem, is_index=is_index)
             target_file.write_text(transformed, encoding="utf-8", newline="\n")
+
+            if raw_dir is not None:
+                rel_no_ext = target_rel.with_suffix("").as_posix()
+                slug = "index" if is_index else quartz_slug(rel_no_ext)
+                raw_target = raw_dir / f"{slug}.md"
+                raw_target.parent.mkdir(parents=True, exist_ok=True)
+                raw_target.write_text(raw.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
+
             count += 1
 
-    return count
+    zip_size = 0
+    if zip_path is not None:
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+            for src_file, arcname in zip_entries:
+                zf.write(src_file, arcname=arcname)
+        zip_size = zip_path.stat().st_size
+
+    return count, zip_size
 
 
 def main() -> None:
-    if len(sys.argv) != 3:
-        sys.exit("Использование: prepare.py <src_wiki_dir> <dst_quartz_content_dir>")
+    if len(sys.argv) not in (3, 4):
+        sys.exit("Использование: prepare.py <src_wiki_dir> <dst_quartz_content_dir> [dst_quartz_static_dir]")
 
     src = Path(sys.argv[1]).resolve()
     dst = Path(sys.argv[2]).resolve()
-    total = prepare(src, dst)
-    print(f"Подготовлено статей: {total} -> {dst}")
+    static_dir = Path(sys.argv[3]).resolve() if len(sys.argv) == 4 else None
+    total, zip_size = prepare(src, dst, static_dir)
+    if static_dir is not None:
+        print(f"Подготовлено статей: {total} -> {dst}; raw/ и netzapret-wiki.zip ({zip_size // 1024} КБ) -> {static_dir}")
+    else:
+        print(f"Подготовлено статей: {total} -> {dst}")
 
 
 if __name__ == "__main__":

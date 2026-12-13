@@ -40,9 +40,10 @@ jobs:
           cp .quartz/quartz.layout.ts /tmp/quartz/quartz.layout.ts
           cp .quartz/custom.scss /tmp/quartz/quartz/styles/custom.scss
           cp .quartz/graph.inline.ts /tmp/quartz/quartz/components/scripts/graph.inline.ts
+          cp .quartz/DownloadButton.tsx /tmp/quartz/quartz/components/DownloadButton.tsx
           cp .quartz/icon.png /tmp/quartz/quartz/static/icon.png
           cp .quartz/icon.png /tmp/quartz/quartz/static/og-image.png
-          python3 .quartz/prepare.py . /tmp/quartz/content
+          python3 .quartz/prepare.py . /tmp/quartz/content /tmp/quartz/quartz/static
 
       - name: Собрать статический сайт
         working-directory: /tmp/quartz

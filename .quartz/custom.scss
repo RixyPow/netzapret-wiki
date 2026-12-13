@@ -1051,3 +1051,58 @@ article a.nz-card.internal {
 :root[saved-theme="light"] .search > .search-container {
   background: rgba(13, 17, 23, 0.45);
 }
+
+// ---------------------------------------------------------------------------
+// 10. Кнопка скачивания страницы (.md) и архива вики (.zip)
+// ---------------------------------------------------------------------------
+
+.nz-download-wrap {
+  display: inline-flex;
+  align-items: center;
+}
+
+.page a.nz-download-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.42rem 0.78rem;
+  border-radius: 8px;
+  background-color: var(--nz-surface);
+  border: 1px solid var(--nz-border);
+  color: var(--darkgray);
+  font-size: 0.83rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+
+  & .nz-ico {
+    flex-shrink: 0;
+    color: var(--secondary);
+  }
+
+  &:hover {
+    border-color: var(--secondary);
+    background-color: var(--nz-raised);
+    color: var(--dark);
+    text-decoration: none !important;
+  }
+}
+
+.nz-download-ext {
+  font-family: var(--codeFont);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--gray);
+  background: var(--nz-raised);
+  border: 1px solid var(--nz-border-soft);
+  border-radius: 5px;
+  padding: 0.08rem 0.34rem;
+  line-height: 1.2;
+}
+
+.popover .nz-download-wrap,
+.search-layout .nz-download-wrap {
+  display: none;
+}

@@ -1,5 +1,6 @@
 import { PageLayout, SharedLayout } from "./quartz/cfg"
 import * as Component from "./quartz/components"
+import DownloadButton from "./quartz/components/DownloadButton"
 
 export const sharedPageComponents: SharedLayout = {
   head: Component.Head(),
@@ -25,7 +26,15 @@ export const defaultContentPageLayout: PageLayout = {
       }),
       condition: (page) => page.fileData.slug !== "index",
     }),
-    Component.ArticleTitle(),
+    Component.Flex({
+      direction: "row",
+      wrap: "wrap",
+      gap: "0.75rem",
+      components: [
+        { Component: Component.ArticleTitle(), grow: true, align: "center" },
+        { Component: DownloadButton(), shrink: false, align: "center" },
+      ],
+    }),
     Component.ConditionalRender({
       component: Component.ContentMeta(),
       condition: (page) => page.fileData.slug !== "index",
