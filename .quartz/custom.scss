@@ -1,115 +1,690 @@
 @use "./base.scss";
+@use "./variables.scss" as *;
 
-// Стили в духе NetZapret (тёмные карточки, аккуратные таблицы и кнопки скачивания на главной).
+// Документационная вёрстка в стиле окна и стенда NetZapret:
+// прибитый левый сайдбар, просторная центральная колонка без дыры сверху,
+// тонкие границы, аккуратные ссылки, таблицы и карта связей.
 
 :root[saved-theme="dark"] {
   --nz-surface: #161B22;
   --nz-raised: #1C2128;
   --nz-border: #30363D;
+  --nz-border-soft: rgba(48, 54, 61, 0.72);
   --nz-accent-fill: #2EA043;
   --nz-accent-hover: #3FB950;
   --nz-on-accent: #06110A;
+  --nz-code-bg: #1C2128;
 }
 
 :root[saved-theme="light"] {
   --nz-surface: #FFFFFF;
   --nz-raised: #F0F3F6;
   --nz-border: #D0D7DE;
+  --nz-border-soft: #D8DEE4;
   --nz-accent-fill: #1A7F37;
   --nz-accent-hover: #116329;
   --nz-on-accent: #FFFFFF;
+  --nz-code-bg: #EFF2F5;
 }
+
+// ---------------------------------------------------------------------------
+// 1. Полноэкранная сетка без пустых чёрных полос по бокам и дыры сверху
+// ---------------------------------------------------------------------------
+
+html {
+  width: 100%;
+}
+
+.page {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+
+  & > #quartz-body {
+    column-gap: 0;
+    row-gap: 0;
+    min-height: 100vh;
+
+    @media all and ($desktop) {
+      grid-template-columns: 300px minmax(0, 1fr) 280px;
+    }
+
+    @media all and (min-width: 1520px) {
+      grid-template-columns: 316px minmax(0, 1fr) 300px;
+    }
+
+    @media all and ($tablet) {
+      padding: 0;
+      grid-template-columns: 276px minmax(0, 1fr);
+    }
+
+    @media all and ($mobile) {
+      padding: 0;
+    }
+
+    // --- Левый сайдбар (навигация как в стенде NetZapret) ---
+    & .sidebar.left {
+      @media all and not ($mobile) {
+        background: var(--nz-surface);
+        border-right: 1px solid var(--nz-border);
+        padding: 1.35rem 1.15rem 1.5rem 1.25rem;
+        gap: 0.85rem;
+        height: 100vh;
+        top: 0;
+      }
+
+      @media all and ($mobile) {
+        background: var(--nz-surface);
+        border-bottom: 1px solid var(--nz-border);
+        padding: 0.7rem 1rem;
+        gap: 0.6rem;
+        top: 0;
+        z-index: 50;
+      }
+    }
+
+    // --- Правый сайдбар (граф + оглавление + обратные ссылки) ---
+    & .sidebar.right {
+      @media all and ($desktop) {
+        border-left: 1px solid var(--nz-border-soft);
+        padding: 1.4rem 1.25rem 1.5rem 1.25rem;
+        gap: 1.25rem;
+        height: 100vh;
+        top: 0;
+      }
+
+      @media all and not ($desktop) {
+        border-top: 1px solid var(--nz-border);
+        padding: 1.5rem 2rem;
+        gap: 1.25rem;
+        box-sizing: border-box;
+      }
+
+      @media all and ($mobile) {
+        padding: 1.25rem 1rem;
+        flex-direction: column;
+      }
+    }
+
+    // --- Центральная колонка чтения и подвал ---
+    & .center {
+      max-width: 880px;
+      width: 100%;
+      min-width: 0;
+      margin: 0 auto;
+      padding: 1.85rem 2.75rem 1rem 2.75rem;
+      box-sizing: border-box;
+
+      @media all and ($tablet) {
+        padding: 1.5rem 2rem 1rem 2rem;
+      }
+
+      @media all and ($mobile) {
+        padding: 1.15rem 1rem 1rem 1rem;
+      }
+    }
+
+    & .page-header {
+      margin: 0 0 1.2rem 0;
+    }
+
+    & footer {
+      max-width: 880px;
+      width: 100%;
+      min-width: 0;
+      margin: 0.5rem auto 2.5rem auto;
+      padding: 1.25rem 2.75rem 0 2.75rem;
+      box-sizing: border-box;
+      opacity: 0.85;
+
+      @media all and ($tablet) {
+        padding: 1.25rem 2rem 0 2rem;
+      }
+
+      @media all and ($mobile) {
+        padding: 1rem 1rem 0 1rem;
+      }
+
+      & > p {
+        font-size: 0.84rem;
+        color: var(--gray);
+        margin: 0 0 0.65rem 0;
+      }
+
+      & ul {
+        margin-top: 0;
+        flex-wrap: wrap;
+        gap: 0.5rem 1.15rem;
+        font-size: 0.86rem;
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Шапка левой панели: логотип, поиск, кнопки темы и режима чтения
+// ---------------------------------------------------------------------------
 
 .page-title {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.25;
+
+  & a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--dark);
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--secondary);
+    }
+
+    &::before {
+      content: "";
+      display: inline-block;
+      width: 26px;
+      height: 26px;
+      flex-shrink: 0;
+      background-image: url("/netzapret-wiki/static/icon.png");
+      background-size: contain;
+      background-repeat: no-repeat;
+      border-radius: 6px;
+    }
+  }
 }
 
-.page-title a::before {
-  content: "";
-  display: inline-block;
-  width: 24px;
-  height: 24px;
-  margin-right: 0.5rem;
-  vertical-align: -4px;
-  background-image: url("/netzapret-wiki/static/icon.png");
-  background-size: contain;
-  background-repeat: no-repeat;
-  border-radius: 5px;
+.search {
+  max-width: none;
+  width: 100%;
+
+  & > .search-button {
+    background: var(--light);
+    border: 1px solid var(--nz-border);
+    border-radius: 8px;
+    height: 34px;
+    padding: 0 0.6rem 0 0.15rem;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease;
+
+    &:hover {
+      border-color: var(--secondary);
+    }
+
+    & > p {
+      font-size: 0.86rem;
+      font-weight: 500;
+      margin: 0;
+      flex: 1;
+    }
+
+    &::after {
+      content: "Ctrl K";
+      font-family: var(--codeFont);
+      font-size: 0.7rem;
+      color: var(--gray);
+      background: var(--nz-raised);
+      border: 1px solid var(--nz-border);
+      border-radius: 5px;
+      padding: 0.1rem 0.35rem;
+      line-height: 1.25;
+    }
+
+    @media all and ($mobile) {
+      &::after {
+        display: none;
+      }
+    }
+  }
 }
+
+.darkmode,
+.readermode {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--nz-border);
+  background: var(--nz-raised);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--secondary);
+  }
+
+  & svg {
+    width: 16px;
+    height: 16px;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Навигация «Статьи» (Explorer) и тонкие скроллбары
+// ---------------------------------------------------------------------------
+
+.explorer-content,
+ul.toc-content.overflow,
+.backlinks > ul.overflow {
+  scrollbar-width: thin;
+  scrollbar-color: var(--nz-border) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--nz-border);
+    border-radius: 999px;
+  }
+}
+
+button.desktop-explorer h2,
+.graph > h3,
+button.toc-header h3,
+.backlinks > h3 {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--gray);
+}
+
+.explorer-content {
+  margin-top: 0.45rem;
+  padding-right: 0.25rem;
+
+  & ul {
+    & li {
+      margin: 1px 0;
+    }
+
+    & li > a {
+      display: block;
+      padding: 0.32rem 0.6rem;
+      border-radius: 7px;
+      font-size: 0.875rem;
+      font-weight: 450;
+      line-height: 1.38;
+      color: var(--darkgray);
+      opacity: 0.9;
+      background-color: transparent;
+      transition: background-color 0.12s ease, color 0.12s ease;
+
+      &:hover {
+        opacity: 1;
+        color: var(--dark);
+        background-color: var(--nz-raised);
+        text-decoration: none;
+      }
+
+      &.active {
+        opacity: 1;
+        color: var(--secondary);
+        background-color: var(--highlight);
+        font-weight: 600;
+      }
+    }
+  }
+
+  .folder-outer > ul {
+    margin-left: 0.6rem;
+    padding-left: 0.55rem;
+    border-left: 1px solid var(--nz-border);
+  }
+}
+
+.folder-container {
+  padding: 0.28rem 0.45rem;
+  border-radius: 7px;
+
+  &:hover {
+    background-color: var(--nz-raised);
+  }
+
+  & div > a,
+  & div > button span {
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.38;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 4. Правая панель: оглавление и обратные ссылки
+// ---------------------------------------------------------------------------
+
+ul.toc-content.overflow {
+  margin: 0.55rem 0 0 0;
+  padding-left: 0.1rem;
+  border-left: 1px solid var(--nz-border-soft);
+
+  & > li {
+    margin: 0.12rem 0;
+
+    & > a {
+      display: block;
+      padding: 0.18rem 0.4rem 0.18rem 0.75rem;
+      margin-left: -1px;
+      border-left: 2px solid transparent;
+      font-size: 0.84rem;
+      font-weight: 450;
+      line-height: 1.4;
+      color: var(--gray);
+      opacity: 0.85;
+      transition: color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+
+      &:hover {
+        color: var(--dark);
+        opacity: 1;
+      }
+
+      &.in-view {
+        color: var(--secondary);
+        border-left-color: var(--secondary);
+        font-weight: 600;
+        opacity: 1;
+      }
+    }
+  }
+}
+
+.backlinks > ul.overflow {
+  margin: 0.5rem 0 0 0;
+
+  & > li > a {
+    display: block;
+    padding: 0.22rem 0;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--darkgray);
+    line-height: 1.4;
+
+    &:hover {
+      color: var(--secondary);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 5. Типографика статей, ссылки без зелёных маркеров, код и таблицы
+// ---------------------------------------------------------------------------
+
+.article-title {
+  font-size: 2.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+  margin: 0.25rem 0 0.5rem 0;
+}
+
+.content-meta {
+  font-size: 0.86rem;
+  color: var(--gray);
+  margin: 0 0 0.65rem 0;
+}
+
+.breadcrumb-container {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.84rem;
+
+  & a {
+    color: var(--gray);
+    font-weight: 500;
+
+    &:hover {
+      color: var(--secondary);
+    }
+  }
+}
+
+// Чистые ссылки внутри текста статей (убираем сплошную зелёную подложку Quartz)
+article a.internal:not(.tag-link):not(.nz-card) {
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+  line-height: inherit;
+  font-weight: 550;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.page a.internal.tag-link {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  background-color: var(--nz-surface);
+  border: 1px solid var(--nz-border);
+  color: var(--gray);
+
+  &:hover {
+    border-color: var(--secondary);
+    color: var(--secondary);
+  }
+}
+
+article {
+  & p,
+  & li {
+    font-size: 0.975rem;
+    line-height: 1.68;
+  }
+
+  & ol,
+  & ul {
+    padding-left: 1.35rem;
+  }
+
+  & li + li {
+    margin-top: 0.3rem;
+  }
+
+  & h2 {
+    font-size: 1.42rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin-top: 2.25rem;
+    margin-bottom: 0.9rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--nz-border-soft);
+  }
+
+  & h3 {
+    font-size: 1.14rem;
+    font-weight: 650;
+    margin-top: 1.65rem;
+    margin-bottom: 0.65rem;
+  }
+
+  & code:not(pre code) {
+    background: var(--nz-code-bg);
+    border: 1px solid var(--nz-border-soft);
+    border-radius: 6px;
+    padding: 0.1rem 0.36rem;
+    font-size: 0.85em;
+  }
+
+  & pre {
+    background: var(--nz-surface) !important;
+    border: 1px solid var(--nz-border) !important;
+    border-radius: 10px;
+    padding: 0.4rem 0.75rem;
+  }
+
+  & blockquote {
+    background: var(--nz-surface);
+    border-left: 3px solid var(--secondary);
+    border-radius: 0 8px 8px 0;
+    padding: 0.65rem 1rem;
+    margin: 1.15rem 0;
+  }
+}
+
+.table-container {
+  margin: 1.25rem 0;
+  border: 1px solid var(--nz-border);
+  border-radius: 10px;
+  background: var(--nz-surface);
+  overflow-x: auto;
+
+  & > table {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border-collapse: collapse;
+
+    & > * {
+      line-height: 1.55;
+    }
+
+    & th {
+      background: var(--nz-raised);
+      font-size: 0.86rem;
+      font-weight: 650;
+      padding: 0.6rem 0.85rem;
+      border-bottom: 1px solid var(--nz-border);
+    }
+
+    & td {
+      font-size: 0.9rem;
+      padding: 0.55rem 0.85rem;
+    }
+
+    & tr {
+      border-bottom: 1px solid var(--nz-border-soft);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Главная страница: кнопки скачивания и карточки быстрого старта
+// ---------------------------------------------------------------------------
 
 .nz-hero {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
-  padding: 1rem 1.15rem;
-  margin: 0.5rem 0 1.4rem 0;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+  margin: 0.35rem 0 1.25rem 0;
   background: var(--nz-surface);
-  border: 1.5px solid var(--nz-border);
+  border: 1px solid var(--nz-border);
   border-radius: 12px;
 }
 
 .nz-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 0.95rem;
+  gap: 0.45rem;
+  padding: 0.5rem 0.92rem;
   border-radius: 8px;
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
+  line-height: 1.2;
   text-decoration: none !important;
-  border: 1.5px solid var(--nz-border);
+  border: 1px solid var(--nz-border);
   background: var(--nz-raised);
   color: var(--darkgray) !important;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 
-.nz-btn:hover {
-  border-color: var(--secondary);
+  & .external-icon {
+    display: none;
+  }
+
+  & .nz-ico {
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    border-color: var(--secondary);
+    color: var(--dark) !important;
+  }
 }
 
 .nz-btn-primary {
   background: var(--nz-accent-fill);
   border-color: var(--nz-accent-fill);
   color: var(--nz-on-accent) !important;
+
+  &:hover {
+    background: var(--nz-accent-hover);
+    border-color: var(--nz-accent-hover);
+    color: var(--nz-on-accent) !important;
+  }
 }
 
-.nz-btn-primary:hover {
-  background: var(--nz-accent-hover);
-  border-color: var(--nz-accent-hover);
+.nz-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin: 0 0 1.65rem 0;
+
+  @media all and ($mobile) {
+    grid-template-columns: 1fr;
+  }
 }
 
-article table {
-  border-collapse: collapse;
-  width: 100%;
-  background: var(--nz-surface);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-article th,
-article td {
-  border-color: var(--nz-border);
-}
-
-article pre {
-  background: var(--nz-surface) !important;
-  border: 1.5px solid var(--nz-border) !important;
+.nz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
   border-radius: 10px;
-}
-
-.search > .search-button {
   background: var(--nz-surface);
-  border: 1.5px solid var(--nz-border);
+  border: 1px solid var(--nz-border);
+  text-decoration: none !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--secondary);
+    background: var(--nz-raised);
+    text-decoration: none !important;
+
+    & .nz-card-title {
+      color: var(--secondary);
+    }
+  }
 }
 
-// Карточка локального графа и модальное окно карты связей в стиле NetZapret.
+.nz-card-title {
+  font-size: 0.94rem;
+  font-weight: 650;
+  color: var(--dark);
+  line-height: 1.3;
+  transition: color 0.15s ease;
+}
+
+.nz-card-desc {
+  font-size: 0.83rem;
+  font-weight: 400;
+  color: var(--gray);
+  line-height: 1.42;
+}
+
+// ---------------------------------------------------------------------------
+// 7. Карточка локального графа и модальное окно карты связей
+// ---------------------------------------------------------------------------
+
 .graph > .graph-outer {
+  height: 230px;
   background: var(--nz-surface);
-  border: 1.5px solid var(--nz-border);
+  border: 1px solid var(--nz-border);
   border-radius: 10px;
+
+  & > .graph-container {
+    height: 100%;
+  }
 }
 
 .graph > .graph-outer > .global-graph-icon {

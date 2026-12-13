@@ -295,8 +295,8 @@ async function renderGraph(
     return 4.5 + Math.sqrt(deg) * 1.25
   }
 
-  const width = Math.max(graph.offsetWidth, 250)
-  const height = Math.max(graph.offsetHeight, 250)
+  const width = Math.max(graph.offsetWidth, 230)
+  const height = Math.max(graph.offsetHeight, 230)
   const aspect = height / Math.max(width, 1)
 
   const chargeStrength = (isGlobal ? -540 : isIndexLocal ? -155 : -250) * repelForce

@@ -26,12 +26,39 @@ SKIP_FILES = {"README.md"}
 DATE_RE = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 
 INDEX_HERO = """<div class="nz-hero">
-  <a class="nz-btn nz-btn-primary" href="https://github.com/RixyPow/netzapret/releases/download/installer-v1.0.0/NetZapret-Setup.exe">⬇ Скачать NetZapret (141 КБ)</a>
+  <a class="nz-btn nz-btn-primary" href="https://github.com/RixyPow/netzapret/releases/download/installer-v1.0.0/NetZapret-Setup.exe"><svg class="nz-ico" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5"/><path d="M4.75 7.25L8 10.5l3.25-3.25"/><path d="M2.5 12.75h11"/></svg>Скачать NetZapret (141 КБ)</a>
   <a class="nz-btn" href="https://github.com/RixyPow/netzapret/releases/latest">Портативный .zip</a>
   <a class="nz-btn" href="https://github.com/RixyPow/netzapret">GitHub</a>
   <a class="nz-btn" href="https://t.me/netzapret23">Telegram @netzapret23</a>
 </div>
+"""
 
+INDEX_CARDS = """<div class="nz-cards">
+  <a class="nz-card" href="./Режимы-работы">
+    <span class="nz-card-title">Режимы работы и маршруты</span>
+    <span class="nz-card-desc">«Десинк», «Туннель», «Гибрид» и как выбрать нужный</span>
+  </a>
+  <a class="nz-card" href="./YouTube">
+    <span class="nz-card-title">YouTube и видео</span>
+    <span class="nz-card-desc">Зарубежные узлы Google, QUIC и модуль YT FIX</span>
+  </a>
+  <a class="nz-card" href="./Туннель/Форматы-ключей-и-подписок">
+    <span class="nz-card-title">Туннель, ключи и WARP</span>
+    <span class="nz-card-desc">VLESS, AmneziaWG, YAML-подписки, WARP и локальный прокси</span>
+  </a>
+  <a class="nz-card" href="./Discord-и-игры">
+    <span class="nz-card-title">Discord, голос и игры</span>
+    <span class="nz-card-desc">Голосовые каналы, game filter, Riot и обучение маршрутов</span>
+  </a>
+  <a class="nz-card" href="./Разбор-отчёта">
+    <span class="nz-card-title">Диагностика и разбор</span>
+    <span class="nz-card-desc">Разбор по симптомам, проверка блокировок и коды NZ-*</span>
+  </a>
+  <a class="nz-card" href="./Моды">
+    <span class="nz-card-title">Моды, MCP и сборка</span>
+    <span class="nz-card-desc">Плагины .nzmod, 59 инструментов для ИИ и утилита nz</span>
+  </a>
+</div>
 """
 
 
@@ -137,7 +164,16 @@ def transform_markdown(text: str, stem: str, is_index: bool) -> str:
                 break
         if not patched_aliases:
             new_fm.append("aliases: [Главная, Оглавление, Начало]")
-        body = INDEX_HERO + body
+        # Кнопки скачивания сразу после первого абзаца, карточки разделов — перед «Порядок чтения».
+        if "\n\n" in body:
+            first_para, rest = body.split("\n\n", 1)
+            body = f"{first_para}\n\n{INDEX_HERO}\n{rest}"
+        else:
+            body = f"{INDEX_HERO}\n{body}"
+        if "\n## Порядок чтения" in body:
+            body = body.replace("\n## Порядок чтения", f"\n{INDEX_CARDS}\n## Порядок чтения", 1)
+        else:
+            body = f"{body}\n\n{INDEX_CARDS}"
 
     fm_block = "---\n" + "\n".join(new_fm) + "\n---\n\n"
     return fm_block + body

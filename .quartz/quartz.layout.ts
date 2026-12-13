@@ -7,7 +7,7 @@ export const sharedPageComponents: SharedLayout = {
   afterBody: [],
   footer: Component.Footer({
     links: {
-      "⬇ Скачать NetZapret":
+      "Скачать NetZapret":
         "https://github.com/RixyPow/netzapret/releases/download/installer-v1.0.0/NetZapret-Setup.exe",
       GitHub: "https://github.com/RixyPow/netzapret",
       "Telegram @netzapret23": "https://t.me/netzapret23",
@@ -26,13 +26,20 @@ export const defaultContentPageLayout: PageLayout = {
       condition: (page) => page.fileData.slug !== "index",
     }),
     Component.ArticleTitle(),
-    Component.ContentMeta(),
-    Component.TagList(),
+    Component.ConditionalRender({
+      component: Component.ContentMeta(),
+      condition: (page) => page.fileData.slug !== "index",
+    }),
+    Component.ConditionalRender({
+      component: Component.TagList(),
+      condition: (page) => page.fileData.slug !== "index",
+    }),
   ],
   left: [
     Component.PageTitle(),
     Component.MobileOnly(Component.Spacer()),
     Component.Flex({
+      gap: "0.5rem",
       components: [
         {
           Component: Component.Search(),
@@ -93,6 +100,7 @@ export const defaultListPageLayout: PageLayout = {
     Component.PageTitle(),
     Component.MobileOnly(Component.Spacer()),
     Component.Flex({
+      gap: "0.5rem",
       components: [
         {
           Component: Component.Search(),
