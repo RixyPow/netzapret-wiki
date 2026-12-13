@@ -90,7 +90,7 @@ const DARK_PALETTE: ThemePalette = {
     diag: "#E3B341",
     mods: "#BC8CFF",
   },
-  linkBase: "#484F58",
+  linkBase: "#545D68",
   bgSurface: "#161B22",
   labelColor: "#E6EDF3",
   haloStroke: "#F0F6FC",
@@ -299,24 +299,24 @@ async function renderGraph(
   const height = Math.max(graph.offsetHeight, 250)
   const aspect = height / Math.max(width, 1)
 
-  const chargeStrength = (isGlobal ? -310 : isIndexLocal ? -150 : -190) * repelForce
-  const collidePad = isGlobal ? 34 : isIndexLocal ? 10 : 20
-  const centerPull = (isGlobal ? 0.28 : 0.35) * centerForce
+  const chargeStrength = (isGlobal ? -540 : isIndexLocal ? -155 : -250) * repelForce
+  const collidePad = isGlobal ? 56 : isIndexLocal ? 11 : 32
+  const centerPull = (isGlobal ? 0.24 : 0.34) * centerForce
 
   const simulation: Simulation<NodeData, LinkData> = forceSimulation<NodeData>(graphData.nodes)
     .force("charge", forceManyBody<NodeData>().strength(chargeStrength))
     .force(
       "link",
       forceLink<NodeData, LinkData>(graphData.links)
-        .distance(isIndexLocal ? linkDistance * 0.72 : linkDistance)
-        .strength(isGlobal ? 0.34 : 0.45),
+        .distance(isIndexLocal ? linkDistance * 0.65 : linkDistance)
+        .strength(isGlobal ? 0.22 : 0.4),
     )
     .force(
       "collide",
-      forceCollide<NodeData>((n) => nodeRadius(n) + collidePad).iterations(4),
+      forceCollide<NodeData>((n) => nodeRadius(n) + collidePad).iterations(5),
     )
-    .force("x", forceX<NodeData>(0).strength(centerPull * aspect))
-    .force("y", forceY<NodeData>(0).strength(centerPull))
+    .force("x", forceX<NodeData>(0).strength(isGlobal ? centerPull * aspect * 0.42 : centerPull * aspect))
+    .force("y", forceY<NodeData>(0).strength(isGlobal ? centerPull * 1.35 : centerPull))
 
   if (enableRadial) {
     const radialRadius = (Math.min(width, height) / 2) * 0.78
@@ -324,8 +324,8 @@ async function renderGraph(
   }
 
   // Прогреваем раскладку до первого кадра, чтобы граф открывался сразу разложенным и вписанным.
-  simulation.tick(140)
-  simulation.alpha(0.08)
+  simulation.tick(180)
+  simulation.alpha(0.06)
 
   const bodyFont =
     getComputedStyle(document.documentElement).getPropertyValue("--bodyFont").trim() ||
@@ -389,22 +389,22 @@ async function renderGraph(
   let dragging = false
   let currentTransform = zoomIdentity
 
-  const baseLinkAlpha = isGlobal ? 0.34 : isIndexLocal ? 0.36 : 0.52
+  const baseLinkAlpha = isGlobal ? 0.46 : isIndexLocal ? 0.44 : 0.56
 
   function computeBaseLabelAlpha(n: NodeRenderData, k: number): number {
     if (isGlobal) {
       const scaled = k * Math.max(opacityScale * 0.72, 0.85)
-      if (scaled >= 0.72) return 0.88
-      if (n.degree >= 11) return 0.82
-      return Math.max(0.28, (scaled - 0.3) / 0.45)
+      if (scaled >= 0.65) return 0.9
+      if (n.degree >= 11) return 0.84
+      return Math.max(0.32, (scaled - 0.28) / 0.42)
     }
     if (isIndexLocal) {
-      // В маленьком квадрате на главной подписываем только 6 главных опорных тем,
-      // остальные подписи открываются при наведении.
-      return n.degree >= 12 ? 0.78 : 0
+      // В мини-карте на главной (250×250) в покое оставляем чистое созвездие точек,
+      // а названия показываются при наведении на узел.
+      return 0
     }
     if (n.simulationData.id === slug) return 0.98
-    return 0.78
+    return 0.82
   }
 
   function renderLinks() {
@@ -563,8 +563,8 @@ async function renderGraph(
         fontFamily: bodyFont,
         align: "center",
         wordWrap: true,
-        wordWrapWidth: isGlobal ? 155 : 112,
-        lineHeight: labelFontSize * 1.25,
+        wordWrapWidth: isGlobal ? 132 : 106,
+        lineHeight: labelFontSize * 1.22,
         stroke: {
           color: palette.bgSurface,
           width: isGlobal ? 3.8 : 3,
@@ -719,8 +719,8 @@ async function renderGraph(
       if (ny > maxY) maxY = ny
     }
 
-    const padX = isGlobal ? 150 : 68
-    const padY = isGlobal ? 120 : 54
+    const padX = isGlobal ? 115 : 68
+    const padY = isGlobal ? 95 : 52
     const graphW = Math.max(maxX - minX + padX * 2, 120)
     const graphH = Math.max(maxY - minY + padY * 2, 120)
     const maxK = isGlobal ? 1.15 : 1.05
@@ -729,7 +729,7 @@ async function renderGraph(
     const cx = (minX + maxX) / 2 + width / 2
     const cy = (minY + maxY) / 2 + height / 2
     const tx = width / 2 - cx * fitK
-    const ty = height / 2 - cy * fitK
+    const ty = height / 2 - cy * fitK - (isGlobal ? 16 : 0)
     return zoomIdentity.translate(tx, ty).scale(fitK)
   }
 
