@@ -39,6 +39,7 @@ jobs:
           cp .quartz/quartz.config.ts /tmp/quartz/quartz.config.ts
           cp .quartz/quartz.layout.ts /tmp/quartz/quartz.layout.ts
           cp .quartz/custom.scss /tmp/quartz/quartz/styles/custom.scss
+          cp .quartz/graph.inline.ts /tmp/quartz/quartz/components/scripts/graph.inline.ts
           cp .quartz/icon.png /tmp/quartz/quartz/static/icon.png
           cp .quartz/icon.png /tmp/quartz/quartz/static/og-image.png
           python3 .quartz/prepare.py . /tmp/quartz/content

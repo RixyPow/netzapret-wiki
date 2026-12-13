@@ -104,3 +104,134 @@ article pre {
   background: var(--nz-surface);
   border: 1.5px solid var(--nz-border);
 }
+
+// Карточка локального графа и модальное окно карты связей в стиле NetZapret.
+.graph > .graph-outer {
+  background: var(--nz-surface);
+  border: 1.5px solid var(--nz-border);
+  border-radius: 10px;
+}
+
+.graph > .graph-outer > .global-graph-icon {
+  opacity: 0.72;
+  border-radius: 6px;
+  &:hover {
+    opacity: 1;
+    background-color: var(--nz-raised);
+  }
+}
+
+.graph > .global-graph-outer {
+  background: rgba(6, 10, 15, 0.72);
+  backdrop-filter: blur(8px);
+}
+
+:root[saved-theme="light"] .graph > .global-graph-outer {
+  background: rgba(13, 17, 23, 0.45);
+}
+
+.graph > .global-graph-outer > .global-graph-container {
+  width: 86vw;
+  height: 84vh;
+  background-color: var(--nz-surface);
+  border: 1.5px solid var(--nz-border);
+  border-radius: 14px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+}
+
+.nz-graph-controls {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nz-graph-btn {
+  appearance: none;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--nz-border);
+  background: var(--nz-raised);
+  color: var(--darkgray);
+  font-family: var(--bodyFont);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    border-color: var(--secondary);
+    color: var(--dark);
+  }
+}
+
+.nz-graph-btn-close {
+  padding: 6px 10px;
+}
+
+.nz-graph-legend {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 62%;
+}
+
+.nz-graph-legend-item {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--nz-border);
+  background: color-mix(in srgb, var(--nz-raised) 88%, transparent);
+  color: var(--darkgray);
+  font-family: var(--bodyFont);
+  font-size: 0.78rem;
+  font-weight: 500;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+
+  &:hover,
+  &.locked {
+    border-color: var(--secondary);
+    color: var(--dark);
+    background: var(--nz-raised);
+  }
+}
+
+.nz-graph-legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.nz-graph-hint {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  pointer-events: none;
+  color: var(--gray);
+  font-family: var(--bodyFont);
+  font-size: 0.76rem;
+}
+
+@media all and (max-width: 800px) {
+  .nz-graph-hint {
+    display: none;
+  }
+  .nz-graph-legend {
+    max-width: calc(100% - 28px);
+  }
+}
