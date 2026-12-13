@@ -8,7 +8,7 @@ import * as Plugin from "./quartz/plugins"
 const config: QuartzConfig = {
   configuration: {
     pageTitle: "Вики NetZapret",
-    pageTitleSuffix: " — Вики NetZapret",
+    pageTitleSuffix: " · NetZapret",
     enableSPA: true,
     enablePopovers: true,
     analytics: null,

@@ -104,7 +104,7 @@ def transform_markdown(text: str, stem: str, is_index: bool) -> str:
     fm_lines, body = split_frontmatter(text)
     h1, body = extract_first_h1(body)
 
-    title = "Вики NetZapret" if is_index else (h1 or stem)
+    title = "База знаний" if is_index else (h1 or stem)
     new_fm = sanitize_fm_lines(fm_lines)
 
     if not has_yaml_key(new_fm, "title"):
