@@ -1,0 +1,64 @@
+name: Сборка и публикация веб-вики (GitHub Pages)
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Получить статьи вики
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Настроить Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Получить Quartz v4.5.2 и зависимости
+        run: |
+          git clone --depth 1 --branch v4.5.2 https://github.com/jackyzha0/quartz.git /tmp/quartz
+          cd /tmp/quartz
+          npm ci --no-audit --no-fund
+
+      - name: Подготовить контент и оформление NetZapret
+        run: |
+          cp .quartz/quartz.config.ts /tmp/quartz/quartz.config.ts
+          cp .quartz/quartz.layout.ts /tmp/quartz/quartz.layout.ts
+          cp .quartz/custom.scss /tmp/quartz/quartz/styles/custom.scss
+          cp .quartz/icon.png /tmp/quartz/quartz/static/icon.png
+          cp .quartz/icon.png /tmp/quartz/quartz/static/og-image.png
+          python3 .quartz/prepare.py . /tmp/quartz/content
+
+      - name: Собрать статический сайт
+        working-directory: /tmp/quartz
+        run: npx quartz build
+
+      - name: Загрузить артефакт GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/quartz/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Опубликовать на GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
