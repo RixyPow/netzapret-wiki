@@ -3,7 +3,7 @@ aliases: [коды ошибок, NZ-коды, errors.txt, EngineErrors, WinDiver
 tags: [разбор, диагностика]
 для: [пользователи, разработчики, помощник]
 кратко: Справочник стабильных кодов ошибок NZ-* (WinDivert/WFP, sing-box/Wintun, порты, NTSTATUS, обновления и окно), которые попадают в «Диагностику», summary.txt и errors.txt отчёта для разбора.
-проверено: 2026-12-15, код 621894f5
+проверено: 2026-12-15, код e42371e2
 ---
 
 # Коды ошибок NZ
@@ -77,7 +77,7 @@ tags: [разбор, диагностика]
 | `NZ-SB-WINTUN-MEM` | Wintun Code 38 (`previous version of the driver is still in memory`) | Драйвер `wintun.sys` застрял в памяти ядра (часто после Riot Vanguard / Valorant) — нужна полная **«Перезагрузка»** Windows | да |
 | `NZ-SB-TUN-EXISTS` | `Cannot create a file when that file already exists` | Адаптер [[TUN]] занят оставшимся процессом `sing-box.exe` — остановить движки, снять лишний `sing-box.exe` в диспетчере задач | нет |
 | `NZ-SB-TUN-ADDR-INUSE` | `configure tun interface: set ipv4/ipv6 address: The object already exists` | Адрес адаптера [[TUN]] (`172.19.0.1/30`) уже занят другим поднятым VPN-клиентом (например, Happ, v2rayN, Hiddify) — отключить другой VPN и запустить движки снова; с `abfbd4f2` не вызывает тост «Отправить отчёт?» | да |
-| `NZ-SB-WINTUN-LOAD` | Ошибка создания адаптера `wintun` (`Access is denied`, `digital signature`, `Failed to setup adapter`, `The system cannot find the file specified` и др.) | Windows не дала поднять Wintun — проверить права администратора, исключения антивируса и оставшиеся процессы `sing-box.exe` в диспетчере задач; при повторении перезагрузить ПК (отдельный `wintun.dll` не нужен: `sing-box` несёт драйвер в себе) | да |
+| `NZ-SB-WINTUN-LOAD` | Ошибка создания адаптера `wintun` (`Access is denied`, `A required privilege is not held by the client` / `ERROR_PRIVILEGE_NOT_HELD`, `digital signature`, `Failed to setup adapter`, `The system cannot find the file specified` и др.) | Windows не дала поднять Wintun — проверить права администратора, исключения антивируса, привилегии `SeDebugPrivilege` / `SeLoadDriverPrivilege` (`whoami /priv`, с `e42371e2` отдельная подсказка и упоминание Riot Vanguard при наличии `vgk`) и оставшиеся процессы `sing-box.exe` в диспетчере задач; при повторении выполнить полную **«Перезагрузку»** ПК (отдельный `wintun.dll` не нужен: `sing-box` несёт драйвер в себе) | да |
 | `NZ-SB-PORT-INUSE` | `address already in use` | Локальный порт туннеля (Clash API, локальный прокси или DNS) занят другой программой — перезапустить движки для подбора свободного порта или закрыть конфликтующую программу | нет |
 | `NZ-SB-PORT-FORBIDDEN` | `forbidden by its access permissions` (`WSAEACCES`) | Порт попал в зарезервированный диапазон Windows / Hyper-V / WinNAT — перезапустить движки (автоподбор сдвинет порт) или сменить порт в настройках | нет |
 | `NZ-SB-CACHE` | `open cache`, `engine-cache.db`, `bbolt` | Файл кэша `runtime\engine-cache.db` занят или повреждён — остановить движки, удалить `runtime\engine-cache.db` и запустить снова | нет |
