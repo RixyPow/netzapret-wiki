@@ -3,7 +3,7 @@ aliases: [сборка, сборка из исходников, nz, инстру
 tags: [разработка, сборка, диагностика]
 для: [разработчики, помощник, пользователи]
 кратко: Как собрать NetZapret из исходников (требования к .NET 8 и внешним движкам в tools/), список команд консольного инструмента разбора nz и актуальные известные ограничения программы.
-проверено: 2026-12-16, код 43a78896
+проверено: 2026-12-17, код 974fd513
 ---
 
 # Сборка из исходников и nz
@@ -41,12 +41,12 @@ winget install Microsoft.DotNet.SDK.8
 | Движок | Откуда взять | Актуальная версия в поставке | Куда положить |
 | --- | --- | --- | --- |
 | **sing-box extended** (`windows-amd64`) | [shtorm-7/sing-box-extended](https://github.com/shtorm-7/sing-box-extended/releases) | `1.14.9-extended-2.7.5` | Распаковать в `tools\` (драйвер Wintun вшит в `sing-box.exe`) |
-| **winws2** (родная сборка без Cygwin) | [zapret2-fork](https://git.zapret.moe/zapretdiscordyoutube/zapret2-fork/releases) (loop-uh) | `v1.0.8-103-g63c6fe1-native` | `tools\winws2.exe` |
+| **winws2** (родная сборка без Cygwin) | [zapret2-fork](https://git.zapret.moe/zapretdiscordyoutube/zapret2-fork/releases) (loop-uh) | `v1.0.9-136-g6f1382e-native` | `tools\winws2.exe` |
 | **tg-ws-proxy-rs** (`x86_64-pc-windows-gnu`) | [valnesfjord/tg-ws-proxy-rs](https://github.com/valnesfjord/tg-ws-proxy-rs/releases) | `2.9.0` | `tools\tg-ws-proxy-rs-<версия>\` с файлом `LICENSE` |
 | **dnscrypt-proxy** (`win64`) | [DNSCrypt/dnscrypt-proxy](https://github.com/DNSCrypt/dnscrypt-proxy/releases) | `2.1.21` | `tools\dnscrypt-proxy-<версия>\` с файлом `LICENSE` |
 
 * Обычный `sing-box` вместо `extended` не подойдёт: он не поддерживает `xhttp`, выход MASQUE (WARP) и маскировку AmneziaWG.
-* Остальные файлы десинка (WinDivert, списки, модули Lua, образцы пакетов, шаблоны фильтра, каталог сервисов) уже лежат в репозитории копией Zapret GUI `21.1.7.313` в `vendor/zapret-gui`, а пресеты и собственные списки — в `presets\` и `config\lists\`. Подписанные списки `dnscrypt` лежат в `config\dnscrypt\`.
+* Остальные файлы десинка (WinDivert, списки, модули Lua, образцы пакетов, шаблоны фильтра, каталог сервисов) уже лежат в репозитории копией Zapret GUI `21.1.7.323` в `vendor/zapret-gui`, а пресеты и собственные списки — в `presets\` и `config\lists\`. Подписанные списки `dnscrypt` лежат в `config\dnscrypt\`.
 * Без `sing-box` работает всё, кроме VPN; без `winws2` — всё, кроме десинка; без `tg-ws-proxy` — всё, кроме вкладки «TG Proxy»; без `dnscrypt-proxy` — всё, кроме шифрованных резолверов (`build.cmd` соберётся без `tg-ws-proxy`, `pack.cmd` — нет).
 
 ### 3. Сборка, тесты и упаковка
@@ -134,8 +134,8 @@ nz zapret-gui [take]             # сверить или снять копию �
   `%LOCALAPPDATA%\NetZapret` (сохраняя личные настройки при установке поверх)
   и запускает `NetZapret.exe`; дальше программа обновляется сама из окна
   ([[Обновления и защита секретов]]).
-* **Покрытие тестами:** на `43a78896` — **3 224** теста ядра (`NetZapret.Core.Tests`)
-  и **452** теста окна (`NetZapret.Gui.Tests`). Настоящие `sing-box`, `winws2`
+* **Покрытие тестами:** на `974fd513` — **3 292** теста ядра (`NetZapret.Core.Tests`)
+  и **459** тестов окна (`NetZapret.Gui.Tests`). Настоящие `sing-box`, `winws2`
   и драйверы в автотестах не поднимаются — им нужны права администратора; цикл
   надзора проверяется на подставных службах.
 
