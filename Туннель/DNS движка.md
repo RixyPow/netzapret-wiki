@@ -3,7 +3,7 @@ aliases: [DNS, резолвер движка, DoH, путь DNS, dns-mode, Split
 tags: [туннель, dns]
 для: [пользователи, разработчики, помощник]
 кратко: "На вопрос «какой адрес у сайта» сначала отвечает hosts, потом — если движок поднят и перехватывает резолверы Windows (под защитой WFP от утечки DNS на порту 53) — sing-box по DoH (или DNSCrypt, DNS-резолвером мода, роутером), иначе сама Windows; с 17.12 по умолчанию работает раздельный DNS (Split-DNS): прямой и туннельный DoH, авто-десинк прямого DoH, локальные зоны, точечный dns: у маршрутов и только шифрованный откат при сбое."
-проверено: 2026-12-17, код 6e604d3f
+проверено: 2026-12-18, код 1b5dbdb6
 ---
 
 # DNS движка
@@ -73,7 +73,7 @@ WFP блокирует только порт 53 мимо TUN во всех ре�
    получив отказ, он не включает свой DoH и спрашивает Windows.
 2. Подставленные адреса из `config/addresses.yaml` — ими.
 3. Локальные зоны домашней сети (`.lan`, `.local`, `.home.arpa` и т. п.,
-   `RouteLocalZonesToRouter`, вкл. по умолчанию) — DNS роутера (`dns-router`),
+   `UseRouterForLocalZones`, вкл. по умолчанию) — DNS роутера (`dns-router`),
    если роутер доступен в LAN, иначе `NXDOMAIN` без утечки наружу.
 4. Имена «через VPN» (по очереди [[Маршруты|маршрутов]]: кто выше, тот
    и решает) — при включённом FakeIP получают подставной адрес на A и AAAA,
@@ -101,7 +101,7 @@ WFP блокирует только порт 53 мимо TUN во всех ре�
 Чтобы при больших списках доменов (например, `russia-blacklist.txt` и зоны
 `.ru`/`.su`/`.рф`) `singbox.json` не раздувался из-за повторения списков в
 DNS- и route-правилах, компилятор выносит повторяющиеся крупные списки
-(`≥ 128` элементов) во встроенные `route.rule_set` (`DeduplicateLargeDomainLists`,
+(`≥ 256` элементов) во встроенные `route.rule_set` (`DeduplicateLargeDomainLists`,
 замер 17.12 на `Tunnel + Split + RuZones + russia-blacklist.txt`: размер
 конфига сократился с **4 166,6 КБ / 790 мс** до **1 204,7 КБ / 302 мс**).
 
@@ -175,7 +175,7 @@ DNS- и route-правилах, компилятор выносит повтор
   DoH/DoT-резолверов (исключая российские вроде Яндекса и локальные адреса)
   в `runtime/desync-doh.txt`, а `winws2` подхватывает отдельный профиль
   обхода, чтобы оператор не душил прямой DoH по SNI.
-- **Локальные зоны к роутеру** (`RouteLocalZonesToRouter`, **вкл. по
+- **Локальные зоны к роутеру** (`UseRouterForLocalZones`, **вкл. по
   умолчанию**) — `.lan`, `.local`, `.home.arpa` идут на DNS роутера в LAN
   (если роутер доступен) или получают `NXDOMAIN` без утечки наружу.
 - **Разрешить откат на открытый TCP:53** (`AllowPlaintextTcpFallback`,
@@ -235,7 +235,8 @@ DoH.
 имена не разрешаются вовсе); строка «Диагностики»; `sing-box.log` — строки
 `[супервизор] DNS …` (в `supervisor.log` их нет); `nz dns-mode`;
 `nz where имя` — через что разрешается конкретное имя; колонка DNS в
-«Наблюдении» (`WatchDnsContext`).
+«Наблюдении» (`WatchDnsContext`); окно «Журнал» → «Сводка DNS (Split-DNS)»
+и файл `dns.txt` в архиве отчёта (`DnsDebugReport`, с `1b5dbdb6`).
 
 ### Движок ради DNS в «Десинке»
 
@@ -457,7 +458,7 @@ UAC) и живая работа `DnsLeakGuard` в «Десинке» с новы
 - `src/NetZapret.Proxy/DnsEngine.cs`; `src/NetZapret.Core/AppSettings.cs` —
   `DnsMode`, `DnsEngineInDesync`, `DirectDnsServer`, `TunnelDnsServer`,
   `DesyncDnsVia`, `AllowPlaintextTcpFallback`, `AutoDesyncDirectDoh`,
-  `RouteLocalZonesToRouter`, `IgnoreRouteDns`, `AdapterDns`, `DnsServer`,
+  `UseRouterForLocalZones`, `IgnoreRouteDns`, `AdapterDns`, `DnsServer`,
   `NeedsDnsEngine`; `src/NetZapret.Core/DnsRoute.cs`.
 - `src/NetZapret.Proxy/SystemResolvers.cs`, `AdapterDns.cs`,
   `RouterDnsConnection.cs`, `SystemDnsCheck.cs`, `DnsPath.cs` (`nz where`);
