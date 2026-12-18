@@ -3,7 +3,7 @@ aliases: [DNS, резолвер движка, DoH, путь DNS, dns-mode, Split
 tags: [туннель, dns]
 для: [пользователи, разработчики, помощник]
 кратко: "На вопрос «какой адрес у сайта» сначала отвечает hosts, потом — если движок поднят и перехватывает резолверы Windows (под защитой WFP от утечки DNS на порту 53) — sing-box по DoH (или DNSCrypt, DNS-резолвером мода, роутером), иначе сама Windows; с 17.12 по умолчанию работает раздельный DNS (Split-DNS): прямой и туннельный DoH, авто-десинк прямого DoH, локальные зоны, точечный dns: у маршрутов и только шифрованный откат при сбое."
-проверено: 2026-12-18, код 36928a1a
+проверено: 2026-12-18, код 71a95023
 ---
 
 # DNS движка
@@ -430,6 +430,17 @@ UAC) и живая работа `DnsLeakGuard` в «Десинке» с новы
   «Проверить» добавлена кнопка «Таблица»). Проверено автотестами и
   офлайн-снимками окна; вживую в собранном `NetZapret.exe` с реальным прогоном
   сети не проверялось.
+- **18.12** (`71a95023`) — починен резерв DNS (`dns-spare` и `dns-tcp`) для
+  явных правил `server: remote` вне Split-DNS (прямые/десинк-исключения выше
+  пересекающихся VPN-правил, прямые панели подписки и `DirectBypassDomains`
+  без `bootstrap`). Прежде такие правила стояли в `dns.rules` выше замыкающих
+  правил `clash_mode`, поэтому при падении основного прямого DoH и переходе
+  сторожа на `dns-spare` совпавшие исключения продолжали биться в мёртвый
+  `remote`. `ExpandDirectFailoverRules` обобщён в `ExpandFailoverRules` и
+  применяется и в обычной ветке `!splitDns` (когда `remote` идёт напрямую,
+  без `dns-tunnel-fallback`). Проверено автотестами (`sing-box check`) и
+  живым запуском `sing-box 1.14.9 run` без TUN; в пересобранном `build\` с
+  полным TUN вживую не замерено.
 
 ## Для помощника
 
@@ -455,7 +466,7 @@ UAC) и живая работа `DnsLeakGuard` в «Десинке» с новы
 ## Где в коде
 
 - `src/NetZapret.Proxy/SingBoxConfigCompiler.cs` — компиляция Split-DNS,
-  правила и резолверы `BuildDns`, failover (`ExpandDirectFailoverRules`),
+  правила и резолверы `BuildDns`, failover (`ExpandFailoverRules`),
   дедупликация больших списков (`DeduplicateLargeDomainLists`), пустой HTTPS,
   сигнал Firefox, переключатель `dns-path`, `hijack-dns`, `BuildDohRejects`,
   `default_domain_resolver`; описание ступеней в `SingBoxOptions`.
