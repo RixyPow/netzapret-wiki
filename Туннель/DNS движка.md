@@ -3,7 +3,7 @@ aliases: [DNS, резолвер движка, DoH, путь DNS, dns-mode, Split
 tags: [туннель, dns]
 для: [пользователи, разработчики, помощник]
 кратко: "На вопрос «какой адрес у сайта» сначала отвечает hosts, потом — если движок поднят и перехватывает резолверы Windows (под защитой WFP от утечки DNS на порту 53) — sing-box по DoH (или DNSCrypt, DNS-резолвером мода, роутером), иначе сама Windows; с 17.12 по умолчанию работает раздельный DNS (Split-DNS): прямой и туннельный DoH, авто-десинк прямого DoH, локальные зоны, точечный dns: у маршрутов и только шифрованный откат при сбое."
-проверено: 2026-12-18, код 71a95023
+проверено: 2026-12-18, код 8d86b3c2
 ---
 
 # DNS движка
@@ -441,6 +441,23 @@ UAC) и живая работа `DnsLeakGuard` в «Десинке» с новы
   без `dns-tunnel-fallback`). Проверено автотестами (`sing-box check`) и
   живым запуском `sing-box 1.14.9 run` без TUN; в пересобранном `build\` с
   полным TUN вживую не замерено.
+- **18.12** (`ddef063b`, `8d86b3c2`, аудит после `v1.11.2`) — закрыта утечка
+  DNS мимо VPN при сочетании `ProxyStrict + Split-DNS` (отключены прямые
+  `remote-spare`/`remote-tcp`, режим сворачивается в `Tunnel` без
+  `--dns-via-auto`); в `SingBoxConfigCompiler` убраны ссылки на отсутствующий
+  `fake` при `ProxyAll` без FakeIP, зарезервирован префикс `custom-*` в
+  `DnsProfiles` и добавлена SHA-256-дедупликация тегов серверов при коллизии
+  имён, сохранены Split-DNS и точечный `dns:` выше общего FakeIP в
+  `Selective + Everything`, прокинут `RuleSet` в `DnsEngine` (`DesyncOnly`),
+  исправлены `SpareDnsServer = none`, явный `dns: router` при выключенных
+  локальных зонах, нестандартные порты DoH/DoT в `DohDesync` (`--wf-tcp-out`)
+  и `DnsPath.MatchRealUpstreamTag`. В `SupervisedService` устранён 5-секундный
+  шторм повторных проб DNS (`_dnsAllFailStreak == 1` с ограничением до 2),
+  в `DnsUpstream`/`DnsSurvey` добавлены `FromJson` и передача `Port`, в
+  `DnsDebugReport` убрано лишнее чтение диска, а в `DnsNow.MatchesSettings`
+  восстановлена сверка режима для не-loopback DNS модов. Проверено
+  автотестами (`sing-box check`, Core `3460/3460`); в пересобранном `build\`
+  с реальным TUN и `winws2` вживую не проверялось.
 
 ## Для помощника
 
