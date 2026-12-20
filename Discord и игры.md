@@ -3,7 +3,7 @@ aliases: [Discord, голос Discord, игры, game filter, Riot, Valorant, Ro
 tags: [десинк, маршруты, случаи]
 для: [пользователи, разработчики, помощник]
 кратко: Голос Discord и игры ходят UDP на голые адреса без имени — щит и правила по именам их не видят; поэтому у них части «по адресам», списки, которые дописываются сами из журналов и «Наблюдения», game filter (выключен по умолчанию) и особый приём для Riot — UDP к его сетям winws2 не перехватывает вовсе.
-проверено: 2026-12-17, код 23ed426b
+проверено: 2026-12-20, код c54721b8
 ---
 
 # Discord и игры
@@ -373,6 +373,13 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   UDP-рецепты и точечный Game Filter для отдельного `.exe` (`UdpRecipeCatalog`,
   `udp_recipe`). Вживую в играх не проверялось (проверено на `--dry-run` для
   всех 21 пресетов).
+- **20.12** (`c54721b8`) — для Fortnite (ошибка `#5`) в
+  `config/lists/epicgames-fortnite.txt` добавлены `awsglobalaccelerator.com` и
+  `fortnite-storage-live.s3.amazonaws.com`, а в `UdpRecipeCatalog` — мягкий
+  программный рецепт `game-udp-ru-quic-ttl` (1 подделка RU-QUIC
+  `nz-quic_initial_lemana_pro.bin` с `ip_ttl=5:ip6_ttl=5` на `--out-range=-n2`).
+  Проверено в `winws2 --dry-run --debug=1` и автотестами; в реальном матче
+  Fortnite не замерено.
 
 ## Для помощника
 
