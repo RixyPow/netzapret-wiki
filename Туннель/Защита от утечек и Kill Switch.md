@@ -3,7 +3,7 @@ aliases: [Kill Switch, Защита от утечки DNS, DnsLeakGuard, WFP, У
 tags: [туннель, безопасность, dns, wfp]
 для: [пользователи, разработчики, помощник]
 кратко: "Два уровня динамических фильтров Windows Filtering Platform (WFP): «Защита от утечки DNS» (включена по умолчанию, глушит порт 53 мимо TUN) и жёсткий Kill Switch в режиме «Туннель» (блокирует весь трафик мимо TUN), плюс отсечка DoH/DoT к системным резолверам и канарейка Firefox."
-проверено: 2026-12-08, код 20017861
+проверено: 2026-12-20, код ca615892
 ---
 
 # Защита от утечек и Kill Switch
@@ -52,7 +52,7 @@ NetZapret защищает от утечек трафика и DNS через д
 
 - **Настройки (`AppSettings`):**
   - `DnsLeakGuard` (по умолчанию `true`) — действует, когда работает `sing-box` с TUN (кроме случая, когда уже активен полный Kill Switch — тот и так блокирует порт 53 мимо TUN).
-  - `KillSwitch` (по умолчанию `false`) — действует **только в режиме «Туннель»** (`KillSwitchActive = KillSwitch && Engines.TunnelTakesAll`), в «Гибриде» и «Десинке» не включается намеренно.
+  - `KillSwitch` (по умолчанию `false`) — действует **только в режиме «Туннель»** (`KillSwitchActive = KillSwitch && Engines.TunnelTakesAll`), в «Гибриде» и «Десинке» не включается намеренно. С `ca615892` (20.12) карточка Kill switch на вкладке «VPN» управляется полем `KillSwitchCard` (`KillSwitchCardShown => KillSwitchCard ?? KillSwitch`): по умолчанию она скрыта, включается в «Настройках туннеля» («На вкладке VPN»), а скрытие карточки одновременно выключает `KillSwitch` (проверено автотестами; вживую в `build\NetZapret.exe` не проверялось).
   - `AdapterDns` — отдельная опция явной записи выбранного резолвера в адаптеры (по умолчанию выключена; при наличии глобального IPv6 на адаптере записывает и IPv6 резолвера, а при отсутствии глобального IPv6 — не пишет публичный IPv6, чтобы не ломать `nslookup` и Java JNDI).
 - **Логи:** при старте надзор пишет в `runtime\supervisor.log` число поставленных правил WFP, например `Защита DNS: порт 53 мимо туннеля заблокирован (14 правил WFP), снимется с остановкой движков.` или `Kill switch: трафик мимо туннеля заблокирован (… правил WFP)…`.
 - **Права:** WFP требует прав администратора (надзор всегда поднимается с повышенными правами). При отказе WFP запуск движков не обрывается — ошибка пишется в журнал.
@@ -83,4 +83,4 @@ NetZapret защищает от утечек трафика и DNS через д
 - `src/NetZapret.Proxy/KillSwitch.cs` — `Plan`, `PlanDns`, `Engage`, `EngageDns`, `ResolveAppIdBlobs`, `DowncaseAppIdBlob`, P/Invoke к `fwpuclnt.dll`.
 - `gui/NetZapret.Gui/SupervisorHost.cs` — `WfpAllowedApps`, `EngageKillSwitch`, `DnsGuardKeeper` (строки 152–275).
 - `src/NetZapret.Proxy/SingBoxConfigCompiler.cs` — `BuildDohRejects` (строки 3187–3231) и `FirefoxCanary` (`use-application-dns.net`).
-- `src/NetZapret.Core/AppSettings.cs` — `KillSwitch`, `KillSwitchActive`, `DnsLeakGuard`.
+- `src/NetZapret.Core/AppSettings.cs` — `KillSwitch`, `KillSwitchActive`, `KillSwitchCard`, `KillSwitchCardShown`, `DnsLeakGuard`.
