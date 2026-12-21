@@ -3,7 +3,7 @@ aliases: [Discord, голос Discord, игры, game filter, Riot, Valorant, Ro
 tags: [десинк, маршруты, случаи]
 для: [пользователи, разработчики, помощник]
 кратко: Голос Discord и игры ходят UDP на голые адреса без имени — щит и правила по именам их не видят; поэтому у них части «по адресам», списки, которые дописываются сами из журналов и «Наблюдения», game filter (выключен по умолчанию) и особый приём для Riot — UDP к его сетям winws2 не перехватывает вовсе.
-проверено: 2026-12-21, код 8998000b
+проверено: 2026-12-21, код d5268a2e
 ---
 
 # Discord и игры
@@ -124,8 +124,25 @@ Discord: 1006, затем 4801). Его SYN подделывает только 
      `34.1.240.0/20`, `35.214.128.0/20`, `35.214.144.0/20`, `35.214.160.0/20`, `35.214.240.0/20`);
    - если через десинк TCP не встал, а мимо десинка (с портов пробы) встал, **или** (`cc58347a`)
      при рабочем TCP `2/2` не проходит TLS на `162.159.128.0/17` и проба без `IP fallback`
-     открывает цели (подделка SYN в `discord.com (IP fallback)` ломает TLS на части операторов) —
-     исключается `162.159.128.0/17` из `discord.com (IP fallback)`;
+     открывает цели (подделка SYN в `discord.com (IP fallback)` ломает TLS на части операторов),
+     **или** (`d5268a2e`) цели на `162.159.128.0/17` теряют часть попыток (`1/2`) либо заметно
+     тормозят (`≥450 мс`, или `≥300 мс` при симптоме/ошибках обновления) и парная A/B-проба без
+     `IP fallback` даёт `2/2` без обрывов и ускоряет TLS не меньше чем на `150 мс` и `35 %` —
+     исключается `162.159.128.0/17` из `discord.com (IP fallback)`; наоборот, если `IP fallback`
+     был выключен пользователем или снят ранее, а управляющий канал голоса упал — проверяется
+     его возврат;
+   - с 21.12 (`d5268a2e`, `HostsEditor.RemoveForeignNames`, `TuneCleanup`, не замерено вживую)
+     автонастройка не только предупреждает о помехах, но и **снимает их сама** при нажатии
+     «Применить» с полным откатом при ухудшении на перезамере или по кнопке «Откатить»:
+     убирает чужие не-loopback строки Discord в `hosts` (с резервной копией `.netzapret-*.bak`,
+     при запуске от администратора; блок NetZapret, `127.0.0.1`/`0.0.0.0` и соседние имена не
+     трогаются), снимает собственные забытые правила «напрямую» и мёртвые `relay-pin` в щите
+     (маршруты «через VPN» не удаляются), возвращает выключенный «Запасной путь по адресам»
+     (`ipset-discord.txt`) на «десинк» при проблемах голоса, сбрасывает ручной рецепт на
+     `discord-media.txt` и конфликтующие ручные подмены `FakeSwaps` на секциях Discord;
+     если упавшие цели сидели на снимаемых чужих строках `hosts`, автонастройка не ставит
+     поверх них лишний пин сервиса и не спешит советовать VPN, предлагая перемерить уже по
+     чистому DNS;
    - для упавших TCP-частей без остановки движков запускается пробный `RecipeTrial` на
      портах `39100–39199` и перебираются совместимые рецепты каталога (с `dedfe646`: при
      частичном отказе одного из портов управления голосом `443`/`2083`, если реальный сервер
@@ -391,6 +408,14 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   `nz-quic_initial_lemana_pro.bin` с `ip_ttl=5:ip6_ttl=5` на `--out-range=-n2`).
   Проверено в `winws2 --dry-run --debug=1` и автотестами; в реальном матче
   Fortnite не замерено.
+- **21.12** (`d5268a2e`) — автонастройка Discord научилась сама снимать чужие
+  строки `hosts` (с резервной копией и откатом), исправлять мешающие правила
+  щита (`напрямую`, пустой `relay-pin`), возвращать выключенный `ipset-discord.txt`,
+  сбрасывать ручной рецепт на `discord-media.txt` и конфликтующие `FakeSwaps`,
+  а также проверять A/B-замедление и частичные обрывы TLS на `162.159.128.0/17`
+  под `IP fallback`; в `voice.txt` отчёта добавлены проба `updates.discord.com:443`
+  и счётчик `update-failure`. Проверено автотестами; вживую в собранном окне не
+  замерено.
 
 ## Для помощника
 
@@ -438,6 +463,8 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
 - `src/NetZapret.Core/Rules/ProgramRoutes.cs`, `ProgramRoutesMigration.cs`.
 - `src/NetZapret.Core/DiscordTune.cs`, `src/NetZapret.Zapret/DiscordAddon.cs`,
   `src/NetZapret.Proxy/DiscordNodes.cs`, `src/NetZapret.Proxy/DiscordTuner.cs`,
+  `src/NetZapret.Proxy/TuneFixes.cs`, `src/NetZapret.Proxy/HostsEditor.cs`,
   `src/NetZapret.Proxy/DiscordCache.cs`, `src/NetZapret.Supervisor/ShieldSync.cs`,
-  `src/NetZapret.Supervisor/DiscordTuneRun.cs`, `DiscordTuneLog.cs`,
-  `gui/NetZapret.Gui/Views/DesyncView.Discord.cs`, `DiscordTuneWindow.xaml.cs` — автонастройка Discord.
+  `src/NetZapret.Supervisor/TuneCleanup.cs`, `src/NetZapret.Supervisor/DiscordTuneRun.cs`,
+  `DiscordTuneLog.cs`, `gui/NetZapret.Gui/Views/DesyncView.Discord.cs`,
+  `DiscordTuneWindow.xaml.cs` — автонастройка Discord.
