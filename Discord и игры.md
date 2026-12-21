@@ -414,8 +414,9 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   сбрасывать ручной рецепт на `discord-media.txt` и конфликтующие `FakeSwaps`,
   а также проверять A/B-замедление и частичные обрывы TLS на `162.159.128.0/17`
   под `IP fallback`; в `voice.txt` отчёта добавлены проба `updates.discord.com:443`
-  и счётчик `update-failure`. Проверено автотестами; вживую в собранном окне не
-  замерено.
+  и счётчик `update-failure` (живая проба `updates.discord.com` и счётчик
+  `update-failure` в `voice.txt` подтверждены 22.12 через `build\nz.exe report`;
+  применение/откат чужих `hosts` и A/B `IP fallback` вживую не замерены).
 - **22.12** (`be93ab8a`) — цели Discord на снимаемых чужих строках `hosts`
   исключены из холостого перебора `RecipeTrial` и A/B-пробы `IP fallback`;
   в `DiscordTuneWindow` подключён `TuneSessionHistory` (накопление исходного
