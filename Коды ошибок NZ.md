@@ -3,7 +3,7 @@ aliases: [коды ошибок, NZ-коды, errors.txt, EngineErrors, WinDiver
 tags: [разбор, диагностика]
 для: [пользователи, разработчики, помощник]
 кратко: Справочник стабильных кодов ошибок NZ-* (WinDivert/WFP, sing-box/Wintun, порты, NTSTATUS, обновления и окно), которые попадают в «Диагностику», summary.txt и errors.txt отчёта для разбора.
-проверено: 2026-12-20, код c54721b8
+проверено: 2026-12-21, код 8998000b
 ---
 
 # Коды ошибок NZ
@@ -111,5 +111,5 @@ tags: [разбор, диагностика]
 ## Где в коде
 
 - `src/NetZapret.Supervisor/EngineErrors.cs` — `DiagnoseSystemExit`, `DiagnoseWinws`, `DiagnoseSingBox`, `DiagnoseAuxService`, `DescribeKnownCode`, `ScanReport`, `FormatReport`.
-- `src/NetZapret.Zapret/WinDivertDriver.cs` — `Diagnose`, `IsDriverFailureLine`, `IsPermanentError` для всех `NZ-WD-*`.
+- `src/NetZapret.Zapret/WinDivertDriver.cs` — `Diagnose`, `IsDriverFailureLine` для всех `NZ-WD-*`.
 - `src/NetZapret.Supervisor/SupportReport.cs` — запись блока кодов ошибок в `summary.txt` и файла `errors.txt`.

@@ -3,7 +3,7 @@ aliases: [Discord, голос Discord, игры, game filter, Riot, Valorant, Ro
 tags: [десинк, маршруты, случаи]
 для: [пользователи, разработчики, помощник]
 кратко: Голос Discord и игры ходят UDP на голые адреса без имени — щит и правила по именам их не видят; поэтому у них части «по адресам», списки, которые дописываются сами из журналов и «Наблюдения», game filter (выключен по умолчанию) и особый приём для Riot — UDP к его сетям winws2 не перехватывает вовсе.
-проверено: 2026-12-21, код ea294ab2
+проверено: 2026-12-21, код 8998000b
 ---
 
 # Discord и игры
@@ -435,7 +435,7 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   (~188–193), `config/rules.yaml` (~128–138) — UDP Riot вне перехвата.
 - `src/NetZapret.Zapret/WinwsCommandLine.cs` — сборка строки (~98–128),
   VAL 43 (~324–346).
-- `src/NetZapret.Core/Rules/ProgramRulesOff.cs`, `ProgramRoutes.cs`.
+- `src/NetZapret.Core/Rules/ProgramRoutes.cs`, `ProgramRoutesMigration.cs`.
 - `src/NetZapret.Core/DiscordTune.cs`, `src/NetZapret.Zapret/DiscordAddon.cs`,
   `src/NetZapret.Proxy/DiscordNodes.cs`, `src/NetZapret.Proxy/DiscordTuner.cs`,
   `src/NetZapret.Proxy/DiscordCache.cs`, `src/NetZapret.Supervisor/ShieldSync.cs`,
