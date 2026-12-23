@@ -3,7 +3,7 @@ aliases: [Discord, голос Discord, игры, game filter, Riot, Valorant, Ro
 tags: [десинк, маршруты, случаи]
 для: [пользователи, разработчики, помощник]
 кратко: Голос Discord и игры ходят UDP на голые адреса без имени — щит и правила по именам их не видят; поэтому у них части «по адресам», списки, которые дописываются сами из журналов и «Наблюдения», game filter (выключен по умолчанию) и особый приём для Riot — UDP к его сетям winws2 не перехватывает вовсе.
-проверено: 2026-12-22, код be93ab8a
+проверено: 2026-12-24, код 46f4141a
 ---
 
 # Discord и игры
@@ -280,15 +280,22 @@ RTC), «Игровые серверы (адреса)». Матч — UDP на в
 соединениям `PioneerGame.exe` сетью /24, пока часть «через VPN» и игра
 запущена. Не проверено ничего — игры нет ни у кого.
 
-**Игровые списки доменов (`bf5951b7`, 08.12).** На полке «Игры» расширены
-списки доменов EA и Origin (`tnt-ea.com`, `battlefield.com`, `battlelog.com`,
-`apexlegends-a.akamaihd.net`), Epic Games (`epicgames.net`, `epicgames.dev`,
-`fn.gg`), Ubisoft (`ubiservices.com`), Xbox (`gamepass.com`,
-`xboxgamepass.com`), Rockstar (`rsg.sc`) и Photon (`photonengine.net`),
-а также добавлены семь новых игровых сервисов **выключенными по умолчанию**
-(`DefaultOff = true`): Aion 2 и NCSoft Purple, Easy Anti-Cheat, Dead by
-Daylight, Goose Goose Duck, Nexon и Blue Archive, Arknights и Yostar,
-MTG Arena. Вживую в играх списки не проверялись.
+**Игровые списки доменов (`bf5951b7`, 08.12; расширено `46f4141a`, 24.12).**
+На полке «Игры» расширены списки доменов EA и Origin (`tnt-ea.com`,
+`battlefield.com`, `battlelog.com`, `apexlegends-a.akamaihd.net`), Epic Games
+(`epicgames.net`, `epicgames.dev`, `fn.gg`), Ubisoft (`ubiservices.com`),
+Xbox (`gamepass.com`, `xboxgamepass.com`), Rockstar (`rsg.sc`) и Photon
+(`photonengine.net`), а 24.12 — Steam (`steampipe.akamaized.net`,
+`steamcommunity-a.akamaihd.net`, `steamcdn-a.akamaihd.net`). Все
+необязательные игры и античиты с `DefaultOff = true` (прежние семь плюс
+четырнадцать новых: VRChat, VRChat Creator Companion, Path of Exile и PoE 2,
+загрузчики модов Minecraft, FACEIT, Nexus Mods, голосовой чат Warface /
+Tencent GME, Arma Reforger, Supercell, Wuthering Waves, Warframe, osu!,
+Arknights: Endfield и Anti-Cheat Expert) собраны в свёрнутую папку **«Каталог
+игр»** (а восемь необязательных сервисов и расширений — в **«Дополнительные
+сервисы»**). Пока часть выключена, она не влияет на трафик и пропускается в
+общей [[Проверка блокировок|проверке блокировок]]. Вживую в играх списки не
+проверялись.
 
 **Albion Online (`2d95218e`, дополнено `d9ffdad0`, 09.12, issue #102).** Вынесена
 отдельной папкой с двумя выключенными по умолчанию частями (`DefaultOff = true`):
@@ -425,6 +432,15 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   в `ModAutomationHost`, `TunnelConfig` и `SiteFixer` выровнены с передачей
   карты `luaProviders`. Проверено автотестами; вживую в собранном окне не
   замерено.
+- **24.12** (`46f4141a`) — 21 выключенный по умолчанию игровой маршрут
+  (14 новых: VRChat, VRChat Creator Companion, Path of Exile / PoE 2,
+  загрузчики модов Minecraft, FACEIT, Nexus Mods, голосовой чат Warface,
+  Arma Reforger, Supercell, Wuthering Waves, Warframe, osu!, Arknights:
+  Endfield, Anti-Cheat Expert + 7 перенесённых прежних) собран в свёрнутую
+  папку «Каталог игр», а 8 дополнительных сервисов — в «Дополнительные
+  сервисы»; дополнены `steam.txt` и `soundcloud.txt`. Выключенные
+  `DefaultOff`-части пропускаются в общей проверке блокировок до включения.
+  В играх вживую не проверялось.
 
 ## Для помощника
 
