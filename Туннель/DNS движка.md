@@ -3,7 +3,7 @@ aliases: [DNS, резолвер движка, DoH, путь DNS, dns-mode, Split
 tags: [туннель, dns]
 для: [пользователи, разработчики, помощник]
 кратко: "На вопрос «какой адрес у сайта» сначала отвечает hosts, потом — если движок поднят и перехватывает резолверы Windows (под защитой WFP от утечки DNS на порту 53) — sing-box по DoH (или DNSCrypt, DNS-резолвером мода, роутером), иначе сама Windows; с 17.12 по умолчанию работает раздельный DNS (Split-DNS): прямой и туннельный DoH, авто-десинк прямого DoH, локальные зоны, точечный dns: у маршрутов и только шифрованный откат при сбое."
-проверено: 2026-12-24, код 23eab8fc
+проверено: 2026-12-24, код ff6bf3c0
 ---
 
 # DNS движка
@@ -502,6 +502,15 @@ UAC) и живая работа `DnsLeakGuard` в «Десинке» с новы
   синхронного колбэка `SetHealth` и блокировки `_sync` с ожиданием фонового
   воркера (до 5 с) в `Dispose()`. Проверено с живым `sing-box check` (`3852`
   Core + `600` GUI); в пересобранном `build\` не проверялось.
+- **24.12** (`bd3f1e71`, аудит Волны 3) — по живой матрице `sing-box` (20
+  `check` + 17 `run` без TUN по всем режимам, DNS-протоколам, пулам, IPv6,
+  AdBlock и WARP/WireGuard) в `SingBoxConfigCompiler` добавлена передача
+  `domain_resolver` на `bootstrap` для доменного `DnsSpare` и нормализация
+  `HopPorts` для Hysteria2 через `PortHopping.Normalize`; в `DnsPath.FromLiveMatch`
+  живой `RouterDns` (`udp` + `bind_interface` без `detour`) классифицируется
+  как `DnsResolutionKind.Router`, а `DnsSurvey.ByAddress` очищает пробелы и
+  квадратные скобки IPv6. Проверено живыми `sing-box check/run` и автотестами
+  (`3924` Core + `619` GUI); в пересобранном `build\` не проверялось.
 
 ## Для помощника
 
