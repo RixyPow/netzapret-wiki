@@ -3,7 +3,7 @@ aliases: [коды ошибок, NZ-коды, errors.txt, EngineErrors, WinDiver
 tags: [разбор, диагностика]
 для: [пользователи, разработчики, помощник]
 кратко: Справочник стабильных кодов ошибок NZ-* (WinDivert/WFP, sing-box/Wintun, порты, NTSTATUS, обновления и окно), которые попадают в «Диагностику», summary.txt и errors.txt отчёта для разбора.
-проверено: 2026-12-23, код aa8bad58
+проверено: 2026-12-24, код e43fba49
 ---
 
 # Коды ошибок NZ
@@ -82,6 +82,7 @@ tags: [разбор, диагностика]
 | `NZ-SB-PORT-FORBIDDEN` | `forbidden by its access permissions` (`WSAEACCES`) | Порт попал в зарезервированный диапазон Windows / Hyper-V / WinNAT — перезапустить движки (автоподбор сдвинет порт) или сменить порт в настройках | нет |
 | `NZ-SB-CACHE` | `open cache`, `engine-cache.db`, `bbolt` | Файл кэша `runtime\engine-cache.db` занят или повреждён — остановить движки, удалить `runtime\engine-cache.db` и запустить снова | нет |
 | `NZ-SB-NO-IFACE` | `no available network interface`, `default interface not found` | Нет активного сетевого адаптера — проверить Wi-Fi или кабель | нет |
+| `NZ-SB-IPV4-FWD` | `WARN ... IPv4 forwarding is enabled on ...` в `sing-box*.log` | На активном не-туннельном адаптере Windows включена маршрутизация IPv4 (`IPv4 forwarding`, часто после раздачи интернета ICS, виртуальных мостов или сторонних сетевых драйверов), что мешает прохождению трафика через [[TUN]] (с `e43fba49`; в `network.txt` и «Диагностике» без предложения отчёта проверяется через `GetIpInterfaceTable` — read-only чтение на Windows x64 проверено вживую `13/13`, работа на реальном физическом шлюзе с включённым forwarding не замерена) — отключить раздачу интернета (ICS) или forwarding на адаптере | нет |
 | `NZ-SB-CONFIG` | `decode/parse config`, `initialize outbound/inbound/dns`, `unknown outbound` | `sing-box` отклонил собранный конфиг (обычно неподдерживаемый параметр сервера подписки или режима DNS) — проверить вкладки «VPN» и «DNS» | да |
 
 ### Прочие службы, порты и системные коды (`NZ-PORT-*`, `NZ-DNS-*`, `NZ-SYS-*`, `NZ-START-*`)
@@ -93,6 +94,7 @@ tags: [разбор, диагностика]
 | `NZ-FW-BLOCKED` | `WSAEACCES` (`os error 10013`) при исходящем `TCP connect` / `dial tcp` / `connectex` | Брандмауэр Windows, WFP, антивирус или сторонняя VPN-служба (например, Cloudflare WARP) запретили исходящее подключение движка (`sing-box`, `tg-ws-proxy`) — проверить правила брандмауэра и сторонние VPN-службы | нет |
 | `NZ-SOCK-ADDR` | `WSAEADDRNOTAVAIL` (`os error 10049`, «The requested address is not valid in its context») при исходящем `TCP connect` / `dial tcp` / `connectex` | Windows отклонила исходящий адрес или привязку сокета ещё до отправки в сеть — часто возникает из-за сетевого фильтра антивируса (Dr.Web / ESET / Kaspersky) или сбитой привязки адаптера (с `aa8bad58`; в `DnsSurvey` отделяется меткой `ADDR ERR` вместо `SYN DROP`; проверено автотестами, вживую не замерено) — добавить папку NetZapret и `sing-box.exe` в исключения антивируса и перезапустить движки | нет |
 | `NZ-DNS-NO-SERVER` | `No servers configured`, `Unable to retrieve`, `cannot be resolved` | `dnscrypt-proxy` не получил список или сертификаты серверов — проверить сеть или выбрать другой резолвер на вкладке «DNS» | нет |
+| `NZ-NO-INTERNET` | Внутренний код сторожа DNS (`DnsLadder.NoInternetCode`) | При втором подряд отказе всех прямых ступеней DNS (без `NZ-FW-BLOCKED`) контрольная проба прямого интернета (TCP:443 к четырём IPv4 мимо [[TUN]]) не ответила — нет прямого подключения к интернету (с `e43fba49`; «Диагностика» не советует менять резолвер, а всплывающий тост «Отправить отчёт?» не поднимается; проверено автотестами, вживую на реальном обрыве интернета не замерено) | нет |
 | `NZ-SYS-DLL` | `0xC0000135` (`STATUS_DLL_NOT_FOUND`) | Не хватает DLL (`WinDivert.dll` или системной библиотеки) — проверить карантин антивируса, добавить папку в исключения Defender и перераспаковать архив | да |
 | `NZ-SYS-ACCESS` | `0xC0000022` (`STATUS_ACCESS_DENIED`) | Windows или антивирус запретили запуск исполняемого файла движка — добавить папку в исключения Defender и запускать от администратора | да |
 | `NZ-SYS-CRASH` | `0xC0000005`, `0xC0000374`, `0xC0000409` | Аварийное падение процесса движка (ошибка памяти) — перезапустить движки; если повторяется, прислать отчёт | нет |
