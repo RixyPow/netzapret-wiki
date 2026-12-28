@@ -49,6 +49,13 @@ jobs:
         working-directory: /tmp/quartz
         run: npx quartz build
 
+      - name: Добавить robots.txt и файлы верификации поисковиков
+        run: |
+          cp .quartz/robots.txt /tmp/quartz/public/robots.txt
+          if [ -d .quartz/verify ]; then
+            cp .quartz/verify/*.html /tmp/quartz/public/ 2>/dev/null || true
+          fi
+
       - name: Загрузить артефакт GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:

@@ -68,7 +68,7 @@ INDEX_CARDS = """<div class="nz-cards">
   </a>
   <a class="nz-card" href="./Моды">
     <span class="nz-card-title">Моды, MCP и сборка</span>
-    <span class="nz-card-desc">Плагины .nzmod, 59 инструментов для ИИ и утилита nz</span>
+    <span class="nz-card-desc">Плагины .nzmod, AdBlock, Коллектор VPN, 65 инструментов MCP и nz</span>
   </a>
 </div>
 """

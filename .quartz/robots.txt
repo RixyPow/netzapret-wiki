@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rixypow.github.io/netzapret-wiki/sitemap.xml
