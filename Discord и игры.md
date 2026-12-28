@@ -3,7 +3,7 @@ aliases: [Discord, голос Discord, игры, game filter, Riot, Valorant, Ro
 tags: [десинк, маршруты, случаи]
 для: [пользователи, разработчики, помощник]
 кратко: Голос Discord и игры ходят UDP на голые адреса без имени — щит и правила по именам их не видят; поэтому у них части «по адресам», списки, которые дописываются сами из журналов и «Наблюдения», game filter (выключен по умолчанию) и особый приём для Riot — UDP к его сетям winws2 не перехватывает вовсе.
-проверено: 2026-12-27, код ca0300a6
+проверено: 2026-12-28, код a7ddd910
 ---
 
 # Discord и игры
@@ -239,10 +239,17 @@ Cloudflare, облака, хостинги) и своему `game-net.txt` (се
 завести единое правило по `.exe` игры, выбрать «Десинк» и в меню «UDP и игры»
 указать точечный **Game Filter** (те же секции ALT11 TCP+UDP `1024–65535`, но
 строго по `--filter-applist` для этой программы с исключением локальных и
-российских сетей), либо отдельный UDP-приём (`ACTIVE_GAME_UDP`, `stun2`, `udplen`,
-`QUIC/HTTP3`) или щит **«Не трогать UDP»** (если игре мешает пресет или
-глобальный Game Filter). Проверено на `--dry-run` по всем 21 пресетам;
-вживую в играх и с живым `WinDivert SOCKET` **не замерено**.
+российских сетей), либо отдельный UDP-приём (`ACTIVE_GAME_UDP`, `RU-QUIC TTL 5`,
+`stun2`, `udplen`, `QUIC/HTTP3`) или щит **«Не трогать UDP»** (если игре мешает
+пресет или глобальный Game Filter). Если на том же правиле программы выбрать
+TCP-рецепт **«Не трогать» (`pass`)** вместе с UDP-рецептом **Game Filter**,
+`WinwsCommandLine` ставит щит только на TCP программы (`--filter-tcp=*`) и
+отключает TCP-часть Game Filter (`includeGfTcp = false`), оставляя только
+игровой UDP (`ACTIVE_GAME_UDP` ×10 на `1024–65535`). Проверено на `--dry-run`
+по всем 21 пресетам; 28.12 связка `pass` (TCP) + `Game Filter` (UDP) для
+`FortniteClient-Win64-Shipping.exe` впервые подтверждена пользователем вживую
+в матче Fortnite на Ростелекоме (`AS12389`, ошибка `#5` ушла без VPN, пинг
+~80 мс; для остальных игр и остальных UDP-рецептов вживую не замерено).
 
 ### Riot и Valorant
 
@@ -375,6 +382,17 @@ IPv6 нашего TUN; с тех пор TUN выставляет только IP
 UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — нет; образец
 ли виноват или подделка без TTL (доходит до сервера) — не выяснено.
 
+**Fortnite: ошибка `#5` при входе в матч (обрыв игрового UDP).** Домены
+«Epic Games и Fortnite» и пины в `hosts` игровой UDP не лечат, а правило
+«Напрямую» на `FortniteClient-Win64-Shipping.exe` закрывает игру и от десинка,
+и от Game Filter. Живой случай 28.12 на Ростелекоме (`AS12389`, issue `#120`):
+без VPN сработала связка «Epic Games и Fortnite» → «По умолчанию»,
+`FortniteClient-Win64-Shipping.exe` → «Десинк», TCP-рецепт **`pass` («Не
+трогать»)** + UDP-рецепт **`Game Filter`** (оставляет вход и лобби по TCP
+нетронутыми и подделывает только игровой UDP `ACTIVE_GAME_UDP` ×10). Без `pass`
+по TCP рецепт `RU-QUIC TTL 5` на этой линии не пускал в игру, `STUN (stun2)`
+не снимал `#5`; отдельно в паре с `pass` по TCP они не проверялись.
+
 ## История
 
 - **23.09** — VAL 43; щит первым профилем. **25.09** — game filter.
@@ -461,7 +479,22 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
   или пина в `RoutesView` теперь пишется в журнал симметрично снятию. Проверено
   автотестами (`3931` Core + `619` GUI); вживую в пересобранном окне не замерено.
 
+- **28.12** — первое живое подтверждение программного `--filter-applist` и
+  точечного UDP `Game Filter` в реальном матче (issue `#120`, Ростелеком
+  `AS12389`): в Fortnite (ошибка `#5`) связка `FortniteClient-Win64-Shipping.exe`
+  → «Десинк» + TCP `pass` + UDP `Game Filter` (при «Epic Games и Fortnite» по
+  умолчанию) дала вход в матч без VPN с пингом ~80 мс.
+
 ## Для помощника
+
+- *«Fortnite, ошибка #5 при входе в матч».* Проверить, что на «Epic Games и
+  Fortnite» сняты лишние пины («По умолчанию»), а на `FortniteClient-Win64-Shipping.exe`
+  не стоит «Напрямую». Попробовать для `FortniteClient-Win64-Shipping.exe` режим
+  «Десинк» с TCP-рецептом **«Не трогать» (`pass`)** и UDP-рецептом **Game Filter**
+  (подтверждено вживую на Ростелекоме) либо «Игровой UDP: 1 подделка RU-QUIC с
+  TTL 5» / «Подделка UDP пакетом STUN». Если десинк матч не пробивает —
+  перевести `FortniteClient-Win64-Shipping.exe` на «Через VPN» (можно выбрать
+  отдельный ближайший сервер).
 
 - *«Голос в Discord не подключается».* «Маршруты» → Discord: «Голос»
   и «Звук голоса (адреса)» — «через VPN», перезапустить движки, затем
@@ -503,7 +536,10 @@ UDP к Amazon берёт «Amazon UDP» раньше game filter, в Lite — н
 - `src/NetZapret.Zapret/UdpOffDesync.cs` (~36–49), `TunnelCapture.cs`
   (~188–193), `config/rules.yaml` (~128–138) — UDP Riot вне перехвата.
 - `src/NetZapret.Zapret/WinwsCommandLine.cs` — сборка строки (~98–128),
-  VAL 43 (~324–346).
+  VAL 43 (~324–346), разделение TCP `pass` + UDP-профиля программы
+  (`ProcessUdpProfile`, `includeGfTcp`, ~371–384, ~1460–1525);
+  `src/NetZapret.Zapret/UdpRecipeCatalog.cs` — каталог программных и адресных
+  UDP-рецептов.
 - `src/NetZapret.Core/Rules/ProgramRoutes.cs`, `ProgramRoutesMigration.cs`.
 - `src/NetZapret.Core/DiscordTune.cs`, `src/NetZapret.Zapret/DiscordAddon.cs`,
   `src/NetZapret.Proxy/DiscordNodes.cs`, `src/NetZapret.Proxy/DiscordTuner.cs`,
