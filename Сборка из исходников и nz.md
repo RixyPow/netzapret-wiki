@@ -3,7 +3,7 @@ aliases: [сборка, сборка из исходников, nz, инстру
 tags: [разработка, сборка, диагностика]
 для: [разработчики, помощник, пользователи]
 кратко: Как собрать NetZapret из исходников (требования к .NET 10 и внешним движкам в tools/), список команд консольного инструмента разбора nz, переключателя nz-dev и актуальные известные ограничения программы.
-проверено: 2027-01-02, код d200f3df
+проверено: 2027-01-02, код efe92b03
 ---
 
 # Сборка из исходников и nz
@@ -77,8 +77,9 @@ release.cmd 1.9.1                              # публикация релиз
 имеет английское и русское имя:
 
 ```bash
-nz status                        # состояние: режим, пресет, движки (состояние)
-nz start | stop | restart        # запуск / остановка / перезапуск просьбой к открытому окну
+nz status                        # состояние: режим, пресет, движки, статус netzapretd (состояние)
+nz daemon [ping|status|stop]     # проверить или остановить фоновый демон netzapretd по Unix-сокету (демон)
+nz start | stop | restart        # запуск / остановка / перезапуск через netzapretd (Unix-сокет) или открытое окно
 nz doctor [--net]                # те же проверки, что раздел «Диагностика»; --net добавляет свидетелей сети и captive portal (диагностика)
 nz check <сайт…> [--ab] [--flaky] [--direct]  # проверка одного или нескольких сайтов; --ab: парно без обхода -> с обходом (проверить)
 nz where <цель>                  # куда пойдёт и через что разрешится домен, программа или IP (куда)
@@ -142,11 +143,11 @@ nz zapret-gui [take]             # сверить или снять копию �
   `%LOCALAPPDATA%\NetZapret` (сохраняя личные настройки при установке поверх)
   и запускает `NetZapret.exe`; дальше программа обновляется сама из окна
   ([[Обновления и защита секретов]]).
-* **Покрытие тестами:** на `d200f3df` (02.01.2027, `.NET 10`) — **4 310** тестов ядра (`NetZapret.Core.Tests`, включая перенесённые тесты `SubscriptionBook`/`SupervisorArguments`/`TunnelConfig`, тесты `nfqws2`/`nftables`, `NetZapret.Platform.Linux` и Unix-сокет IPC), **668** тестов окна WPF (`NetZapret.Gui.Tests`), **10** headless-тестов нового окна Avalonia 12 (`NetZapret.App.Tests`) и **26** тестов веб-установщика (`NetZapret.Installer.Tests`). В CI обе джобы — `build` (`windows-latest`) и `build-linux` (`ubuntu-latest`, собирает и гоняет `NetZapret.sln` и `gui/NetZapret.App.sln`) — прошли зелёными (прогон `53227258154`). При заданных переменных `NETZAPRET_TEST_SINGBOX` и `NETZAPRET_TEST_WINWS2` прогоняются также живые матричные проверки реальных `winws2.exe --dry-run --debug=1` и `sing-box check/run` без TUN; настоящие TUN, WinDivert, Linux `nfqws2`/`nftables`/`systemd` и интерактивное окно `NetZapret.App` в автотестах не поднимаются и на живой ОС не проверялись.
+* **Покрытие тестами:** на `efe92b03` (02.01.2027, `.NET 10`) — **4 314** тестов ядра (`NetZapret.Core.Tests`, включая `Nfqws2ServiceTests`, `SupervisorLockTests` на реальном Linux `flock`, перенесённые тесты `SubscriptionBook`/`SupervisorArguments`/`TunnelConfig`, тесты `nfqws2`/`nftables`, `NetZapret.Platform.Linux` и Unix-сокет IPC), **668** тестов окна WPF (`NetZapret.Gui.Tests`), **10** headless-тестов нового окна Avalonia 12 (`NetZapret.App.Tests`) и **26** тестов веб-установщика (`NetZapret.Installer.Tests`). В CI обе джобы — `build` (`windows-latest`) и `build-linux` (`ubuntu-latest`, собирает и гоняет `NetZapret.sln`, `gui/NetZapret.App.sln`, `bash -n tools/linux/*.sh` и живой обмен `netzapretd <-> nz` по Unix-сокету) — прошли зелёными (прогон `53229725759`). Для первого живого теста в Linux-ВМ добавлены скрипты `tools/linux/` (`setup-engines.sh`, `smoke-test.sh`, `dev-run.sh`, `install.sh`, `netzapretd.service`) и инструкция `docs/linux-testing.md`. Настоящие TUN, WinDivert, Linux `nfqws2`/`nftables`/`systemd` и интерактивное окно `NetZapret.App` в автотестах не поднимаются и на живой ОС ещё не проверялись.
 
 ## Где в коде
 
 * `NetZapret.sln`, `gui/NetZapret.Gui.sln`, `gui/NetZapret.App.sln`, `installer/NetZapret.Installer.sln` — решения и проекты тестов.
-* `build.cmd`, `pack.cmd`, `release.cmd`, `tools/dev/nz-dev.ps1` — локальная сборка, dev-переключатель, упаковка архива и выпуск.
+* `build.cmd`, `pack.cmd`, `release.cmd`, `tools/dev/nz-dev.ps1`, `tools/linux/` — локальная сборка, dev-переключатель, набор скриптов под Linux, упаковка архива и выпуск.
 * `tools/nz/Program.cs` — разбор всех команд `nz`.
 * `tools/README.md` — требования к бинарникам в `tools\` и хроника версий движков.
