@@ -3,7 +3,7 @@ aliases: [сборка, сборка из исходников, nz, инстру
 tags: [разработка, сборка, диагностика]
 для: [разработчики, помощник, пользователи]
 кратко: Как собрать NetZapret из исходников (требования к .NET 10 и внешним движкам в tools/), список команд консольного инструмента разбора nz, переключателя nz-dev и актуальные известные ограничения программы.
-проверено: 2027-01-02, код efe92b03
+проверено: 2027-01-02, код 0b82619d
 ---
 
 # Сборка из исходников и nz
@@ -55,7 +55,7 @@ winget install Microsoft.DotNet.SDK.10
 dotnet build                                   # библиотеки src/, Platform.Linux, nz и netzapretd (net10.0)
 dotnet test                                    # кроссплатформенные тесты библиотек (NetZapret.sln)
 dotnet test gui/NetZapret.Gui.sln              # тесты действующего окна WPF (Windows, net10.0-windows)
-dotnet test gui/NetZapret.App.sln              # headless-тесты нового окна Avalonia 12 (net10.0, Windows/Linux)
+dotnet test gui/NetZapret.App.sln              # тесты окна с Avalonia.Headless 12.2.2 (net10.0, Windows/Linux)
 dotnet test installer/NetZapret.Installer.sln --configuration Release -warnaserror  # веб-установщик NetZapret-Setup.exe (~141 КБ, .NET Framework 4.8)
 ```
 
