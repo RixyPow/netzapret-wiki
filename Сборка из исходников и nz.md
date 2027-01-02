@@ -2,8 +2,8 @@
 aliases: [сборка, сборка из исходников, nz, инструмент разбора, известные ограничения, build.cmd, pack.cmd]
 tags: [разработка, сборка, диагностика]
 для: [разработчики, помощник, пользователи]
-кратко: Как собрать NetZapret из исходников (требования к .NET 8 и внешним движкам в tools/), список команд консольного инструмента разбора nz и актуальные известные ограничения программы.
-проверено: 2026-12-31, код 5056abc3
+кратко: Как собрать NetZapret из исходников (требования к .NET 10 и внешним движкам в tools/), список команд консольного инструмента разбора nz, переключателя nz-dev и актуальные известные ограничения программы.
+проверено: 2027-01-02, код d200f3df
 ---
 
 # Сборка из исходников и nz
@@ -27,10 +27,10 @@ tags: [разработка, сборка, диагностика]
 
 ## Как собрать из исходников
 
-### 1. .NET SDK 8 или новее
+### 1. .NET SDK 10 (LTS)
 
 ```bash
-winget install Microsoft.DotNet.SDK.8
+winget install Microsoft.DotNet.SDK.10
 ```
 
 ### 2. Внешние движки в `tools\`
@@ -52,9 +52,10 @@ winget install Microsoft.DotNet.SDK.8
 ### 3. Сборка, тесты и упаковка
 
 ```bash
-dotnet build                                   # библиотеки src/ и nz
-dotnet test                                    # тесты библиотек (NetZapret.sln)
-dotnet test gui/NetZapret.Gui.sln              # тесты окна WPF (отдельное решение)
+dotnet build                                   # библиотеки src/, Platform.Linux, nz и netzapretd (net10.0)
+dotnet test                                    # кроссплатформенные тесты библиотек (NetZapret.sln)
+dotnet test gui/NetZapret.Gui.sln              # тесты действующего окна WPF (Windows, net10.0-windows)
+dotnet test gui/NetZapret.App.sln              # headless-тесты нового окна Avalonia 12 (net10.0, Windows/Linux)
 dotnet test installer/NetZapret.Installer.sln --configuration Release -warnaserror  # веб-установщик NetZapret-Setup.exe (~141 КБ, .NET Framework 4.8)
 ```
 
@@ -62,6 +63,7 @@ dotnet test installer/NetZapret.Installer.sln --configuration Release -warnaserr
 
 ```bash
 build.cmd                                      # останавливает движки, раскладывает окно и движки в build\
+tools\dev\nz-dev.cmd -Target fork -Ui avalonia # сборка и тестовый запуск нового окна Avalonia 12 под защитой сторожа (вживую ещё не проверено)
 pack.cmd                                       # собирает выпускной архив dist\NetZapret-<версия>.zip
 release.cmd 1.9.1                              # публикация релиза (только на чистом git-дереве)
 ```
@@ -140,19 +142,11 @@ nz zapret-gui [take]             # сверить или снять копию �
   `%LOCALAPPDATA%\NetZapret` (сохраняя личные настройки при установке поверх)
   и запускает `NetZapret.exe`; дальше программа обновляется сама из окна
   ([[Обновления и защита секретов]]).
-* **Покрытие тестами:** на `b0070be8` (29.12) — **4 116** тестов ядра
-  (`NetZapret.Core.Tests`), **668** тестов окна (`NetZapret.Gui.Tests`) и **26**
-  тестов веб-установщика (`NetZapret.Installer.Tests`). При заданных переменных
-  `NETZAPRET_TEST_SINGBOX` и `NETZAPRET_TEST_WINWS2` прогоняются также живые
-  матричные проверки реальных `winws2.exe --dry-run --debug=1` (по всем
-  пресетам, аддонам и пробам, включая `SmallWindowProbeLine` с компиляцией
-  фильтра WinDivert) и `sing-box check/run` без TUN (20 `check`, 17 `run`);
-  настоящие TUN и драйвер WinDivert в автотестах не поднимаются — им нужны
-  права администратора, цикл надзора проверяется на подставных службах.
+* **Покрытие тестами:** на `d200f3df` (02.01.2027, `.NET 10`) — **4 310** тестов ядра (`NetZapret.Core.Tests`, включая перенесённые тесты `SubscriptionBook`/`SupervisorArguments`/`TunnelConfig`, тесты `nfqws2`/`nftables`, `NetZapret.Platform.Linux` и Unix-сокет IPC), **668** тестов окна WPF (`NetZapret.Gui.Tests`), **10** headless-тестов нового окна Avalonia 12 (`NetZapret.App.Tests`) и **26** тестов веб-установщика (`NetZapret.Installer.Tests`). В CI обе джобы — `build` (`windows-latest`) и `build-linux` (`ubuntu-latest`, собирает и гоняет `NetZapret.sln` и `gui/NetZapret.App.sln`) — прошли зелёными (прогон `53227258154`). При заданных переменных `NETZAPRET_TEST_SINGBOX` и `NETZAPRET_TEST_WINWS2` прогоняются также живые матричные проверки реальных `winws2.exe --dry-run --debug=1` и `sing-box check/run` без TUN; настоящие TUN, WinDivert, Linux `nfqws2`/`nftables`/`systemd` и интерактивное окно `NetZapret.App` в автотестах не поднимаются и на живой ОС не проверялись.
 
 ## Где в коде
 
-* `NetZapret.sln`, `gui/NetZapret.Gui.sln`, `installer/NetZapret.Installer.sln` — решения и проекты тестов.
-* `build.cmd`, `pack.cmd`, `release.cmd` — локальная сборка, упаковка архива и выпуск.
+* `NetZapret.sln`, `gui/NetZapret.Gui.sln`, `gui/NetZapret.App.sln`, `installer/NetZapret.Installer.sln` — решения и проекты тестов.
+* `build.cmd`, `pack.cmd`, `release.cmd`, `tools/dev/nz-dev.ps1` — локальная сборка, dev-переключатель, упаковка архива и выпуск.
 * `tools/nz/Program.cs` — разбор всех команд `nz`.
 * `tools/README.md` — требования к бинарникам в `tools\` и хроника версий движков.
